@@ -5,7 +5,7 @@ from PIL import Image
 # @g CONFIG
 #------------------------
 # YEAR = 2025
-YEAR = 2026
+YEAR = 2024
 
 #------------------------
 # @g FUNCTIONS
