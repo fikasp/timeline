@@ -357,7 +357,7 @@
 			.gallery_box:hover .gallery_text {
 				opacity: 1;
 			}
-
+			
 			/* @b More/less
 			/*------------------------*/
 			.gallery_more {
@@ -1507,7 +1507,7 @@
 					Log.end()
 				}
 
-				// @b Collapse year limit back to default (maxVerticalItems)
+				// @b Collapse year limit back to default 
 				//------------------------
 				collapseYearToDefault = (year) => {
 					Log.start()
@@ -1515,6 +1515,16 @@
 
 					this.yearLimits[year] = this.maxVerticalItems
 					this.rebuildSingleYear(year, 'vertical', true)
+
+					const yearBox = Array.from(this.yearBoxes).find((el) => el.id === year)
+					const yearRow = yearBox?.closest('.gallery_year')
+					if (yearRow && this.gallery) {
+						const galleryRect = this.gallery.getBoundingClientRect()
+						const rowRect = yearRow.getBoundingClientRect()
+						const targetScrollTop = Math.max(0, this.gallery.scrollTop + (rowRect.top - galleryRect.top))
+						this.gallery.scrollTop = targetScrollTop
+					}
+
 					this.updateVisibility()
 
 					Log.exit()
@@ -2130,7 +2140,7 @@
 					Log.enter()
 					this.cat = [...cat] // Copy the categories array
 					this.data = [...data] // Copy the data array
-					this.maxVerticalItems = 6 
+					this.maxVerticalItems = 1
 
 					// Common filters
 					this.filters = {
