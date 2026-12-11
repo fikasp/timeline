@@ -221,9 +221,9 @@
 				font-weight: bold;
 				font-size: 20px;
 				padding: 8px 10px;
-				position: absolute;
+				position: sticky;
+				z-index: 2;
 				top: 0;
-				left: 0;
 			}
 			.gallery_year-value:hover {
 				color: #ccc;
@@ -422,11 +422,11 @@
 			/*------------------------*/
 			@media (max-width: 640px) {
 				.gallery_year-timeline {
-					min-width: 60px;
+					min-width: 54px;
 				}
 				.gallery_year-value {
 					font-size: 14px;
-					padding: 8px;
+					padding: 5px 6px;
 				}
 				.gallery_year-content {
 					grid-column-gap: 1px;
@@ -444,6 +444,12 @@
 				}
 				.gallery_year-content--hidden .gallery_text {
 					display: none;
+				}
+				.gallery_month-timeline {
+					min-width: 30px;
+				}
+				.gallery_month-value {
+					padding: 5px 4px;
 				}
 			}
 			/*------------------------*/
@@ -2186,7 +2192,7 @@
 					// Grid sizes
 					this.grid = {
 						XS: '60px',
-						S: '88px',
+						S: '86px',
 						M: '118px',
 						L: '160px',
 						XL: '210px',
