@@ -341,7 +341,7 @@ const data = [
 {date: '2008-07-24.3', catg: ['Wyjazdy'], name: 'Sopot'},
 {date: '2008-07-28.1', catg: ['Miasta'], name: 'Gdynia'},
 {date: '2008-07-28.2', catg: ['Miasta'], name: 'Gdynia'},
-{date: '2008-08-02.0', catg: ['Znajomi'], name: 'Imprezka organowa 1'},
+{date: '2008-08-02.0', catg: ['Domówki'], name: 'Imprezka organowa 1'},
 {date: '2008-08-17.0', catg: ['Góry'], name: 'Kamiennik - Łysina'},
 {date: '2008-08-23.0', catg: ['Domówki'], name: 'Imprezka organowa 2'},
 {date: '2008-08-31.0', catg: ['Spacery'], name: 'Kudłacze'},

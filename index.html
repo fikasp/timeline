@@ -243,13 +243,20 @@
 				display: grid;
 				grid-template-columns: repeat(12, 1fr);
 				grid-auto-flow: dense;
-				height: var(--yearHeight);
+			}
+			.gallery_year-content--compact {
+				height: 45px;
 				overflow: hidden;
 			}
-			.gallery_year-content--hidden .gallery_box {
+			.gallery_year-content--vertical {
+				height: auto;
+				overflow: visible;
+			}
+			.gallery_year-content--compact .gallery_box {
 				filter: sepia(1);
 			}
-			.gallery_year-content--hidden .gallery_box:hover {
+			.gallery_year-content--compact .gallery_box:hover,
+			.gallery_year-content--vertical .gallery_box {
 				filter: sepia(0);
 			}
 			.gallery_year-content--hidden .gallery_month:nth-child(1) {
@@ -349,6 +356,41 @@
 			}
 			.gallery_box:hover .gallery_text {
 				opacity: 1;
+			}
+
+			/* @b More/less
+			/*------------------------*/
+			.gallery_more {
+				align-items: center;
+				justify-content: center;
+				min-height: 36px;
+				background-color: #222;
+				cursor: pointer;
+				transition: background-color 0.2s;
+			}
+			.gallery_more:hover {
+				background-color: #333;
+			}
+			.gallery_less {
+				background-color: #161616;
+				opacity: 0.72;
+			}
+			.gallery_less .gallery_more-label {
+				color: #9a9a9a;
+			}
+			.gallery_less:hover {
+				background-color: #262626;
+				opacity: 0.92;
+			}
+			.gallery_more-label {
+				padding: 6px 8px;
+				font-weight: bold;
+				font-size: var(--fontSize);
+				color: #ddd;
+				text-align: center;
+			}
+			.gallery_year-content--hidden .gallery_more-label {
+				font-size: 12px;
 			}
 			.gallery_text {
 				position: absolute;
@@ -906,15 +948,24 @@
 					this.root = props.root // Root DOM element
 					this.filters = props.filters // Filters
 					this.grid = props.grid // Grid size
+					this.verticalLimits = props.verticalLimits // Vertical items count options
 					this.time = props.time // Time
+					this.isMenuOpenInit = Boolean(props.isMenuOpenInit) // Initial menu state
+					this.categoryInit = props.categoryInit ?? this.filters.all // Initial category
+					this.yearInit = props.yearInit ?? this.filters.compact // Initial layout
 					this.gridInit = props.gridInit // Initial grid size
+					this.verticalLimitInit = props.verticalLimitInit // Initial vertical items limit
 					this.timeInit = props.timeInit // Initial time
 					this.setState = props.setState // Function to set state
 					this.changeMargin = props.changeMargin // Function to change margin
 					this.updateData = props.updateData // Function to update data
+					this.updateVerticalLimit = props.updateVerticalLimit // Function to update vertical limit
 					this.updateTime = props.updateTime // Function to update time
 
-					this.isMenuOpen = false // Menu open/close flag
+					this.currentGridSize = this.gridInit
+					this.currentVerticalLimit = this.verticalLimitInit
+
+					this.isMenuOpen = this.isMenuOpenInit // Menu open/close flag
 
 					// Months
 					this.months = {
@@ -969,6 +1020,7 @@
 				//------------------------
 				init = () => {
 					Log.enter('Header')
+					this.headerDiv.classList.toggle('hide', !this.isMenuOpen)
 					this.prepareCategories() // Prepare the categories
 					this.prepareMonths() // Prepare the months
 					this.prepareYears() // Prepare the years
@@ -1089,9 +1141,14 @@
 				prepareCategories = () => {
 					Log.enter()
 
-					DOM.createOption(this.selectCategory, this.filters.all) // Create "All" option
+					DOM.createOption(
+						this.selectCategory,
+						this.filters.all,
+						this.filters.all,
+						this.categoryInit === this.filters.all,
+					) // Create "All" option
 					this.cat.forEach((category) => {
-						DOM.createOption(this.selectCategory, category) // Create category options
+						DOM.createOption(this.selectCategory, category, category, this.categoryInit === category) // Create category options
 					})
 					Log.exit()
 				}
@@ -1117,10 +1174,34 @@
 				//------------------------
 				prepareYears = () => {
 					Log.enter()
-					DOM.createOption(this.selectYear, this.filters.none) // Create "None" option
-					DOM.createOption(this.selectYear, this.filters.compact, this.filters.compact, true) // Create "Compact" option
-					DOM.createOption(this.selectYear, this.filters.vertical) // Create "Vertical" option
-					DOM.createOption(this.selectYear, this.filters.horizontal) // Create "Horizontal" option
+					DOM.createOption(this.selectYear, this.filters.none, this.filters.none, this.yearInit === this.filters.none) // Create "None" option
+
+					DOM.createOption(
+						this.selectYear,
+						this.filters.horizontal,
+						this.filters.horizontal,
+						this.yearInit === this.filters.horizontal,
+					) // Create "Horizontal" option
+
+					DOM.createOption(
+						this.selectYear,
+						this.filters.vertical,
+						this.filters.vertical,
+						this.yearInit === this.filters.vertical,
+					) // Create "Vertical" option
+
+					DOM.createOption(
+						this.selectYear,
+						this.filters.compact,
+						this.filters.compact,
+						this.yearInit === this.filters.compact,
+					) // Create "Compact" option
+
+					if (this.yearInit === this.filters.compact) {
+						this.root.style.setProperty('--yearHeight', `45px`)
+					} else if (this.yearInit === this.filters.vertical) {
+						this.root.style.setProperty('--yearHeight', `auto`)
+					}
 					Log.exit()
 				}
 
@@ -1128,18 +1209,30 @@
 				//------------------------
 				prepareGrid = () => {
 					Log.enter()
+					const layoutValue = this.selectYear.value || this.filters.compact
+					const isColumnLayout = [this.filters.compact, this.filters.vertical].includes(layoutValue)
 
-					// Create grid size options
-					Object.keys(this.grid).forEach((grid) => {
-						DOM.createOption(
-							this.selectGrid, // parent
-							this.grid[grid], // value
-							grid, // content
-							this.grid[grid] == this.gridInit ? true : false, // selected status
-						)
-					})
-					// Set initial grid size
-					this.root.style.setProperty('--gridSize', `${this.gridInit}`)
+					this.selectGrid.innerHTML = ''
+
+					if (isColumnLayout) {
+						Object.entries(this.verticalLimits).forEach(([label, val]) => {
+							DOM.createOption(this.selectGrid, String(val), label, String(val) === String(this.currentVerticalLimit))
+						})
+					} else {
+						Object.keys(this.grid).forEach((grid) => {
+							DOM.createOption(this.selectGrid, this.grid[grid], grid, this.grid[grid] == this.currentGridSize)
+						})
+					}
+
+					// Always ensure CSS gridSize and fontSize match current tile size
+					this.root.style.setProperty('--gridSize', `${this.currentGridSize}`)
+					if (this.currentGridSize == this.grid.S) {
+						this.root.style.setProperty('--fontSize', `6px`)
+					} else if (this.currentGridSize == this.grid.M) {
+						this.root.style.setProperty('--fontSize', `9px`)
+					} else {
+						this.root.style.setProperty('--fontSize', `14px`)
+					}
 					Log.exit()
 				}
 
@@ -1202,7 +1295,10 @@
 					Log.start()
 					Log.enter(filterYear)
 
-					this.setState({ filterYear: filterYear }) // Set state of filter year
+					this.setState({
+						filterYear: filterYear,
+						isVerticalMode: filterYear == this.filters.vertical,
+					}) // Set state of filter year
 
 					// Set yearHeight property on the root element
 					if (filterYear == this.filters.compact) {
@@ -1221,6 +1317,7 @@
 						this.setState({ isYearsVisible: true })
 						this.setState({ isYearsCollapsed: true })
 					}
+					this.prepareGrid() // Switch Grid select options to match layout mode
 					this.updateData() // Update data and gallery
 					Log.exit()
 					Log.end()
@@ -1229,22 +1326,33 @@
 				// @b Set grid
 				//------------------------
 				setGrid = () => {
-					const size = this.selectGrid.value // Get the grid size value from the select input
+					const value = this.selectGrid.value
+					const layoutValue = this.selectYear.value
+					const isColumnLayout = [this.filters.compact, this.filters.vertical].includes(layoutValue)
+
 					Log.start()
-					Log.enter(size)
+					Log.enter(value)
 
-					this.setState({ grid: size }) // Set state in main class
-
-					// Set the --gridSize property on the root element
-					this.root.style.setProperty('--gridSize', `${size}`)
-
-					// Set the --fontSize property on the root element
-					if (size == this.grid.S) {
-						this.root.style.setProperty('--fontSize', `6px`)
-					} else if (size == this.grid.M) {
-						this.root.style.setProperty('--fontSize', `9px`)
+					if (isColumnLayout) {
+						const limit = value === 'Infinity' ? Infinity : parseInt(value, 10)
+						this.currentVerticalLimit = value
+						this.setState({ maxVerticalItems: limit })
+						this.updateVerticalLimit(limit)
 					} else {
-						this.root.style.setProperty('--fontSize', `14px`)
+						this.currentGridSize = value
+						this.setState({ grid: value }) // Set state in main class
+
+						// Set the --gridSize property on the root element
+						this.root.style.setProperty('--gridSize', `${value}`)
+
+						// Set the --fontSize property on the root element
+						if (value == this.grid.S) {
+							this.root.style.setProperty('--fontSize', `6px`)
+						} else if (value == this.grid.M) {
+							this.root.style.setProperty('--fontSize', `9px`)
+						} else {
+							this.root.style.setProperty('--fontSize', `14px`)
+						}
 					}
 					Log.exit()
 					Log.end()
@@ -1270,6 +1378,8 @@
 				constructor(props) {
 					Log.enter()
 					this.setState = props.setState
+					this.filters = props.filters
+					this.maxVerticalItems = props.maxVerticalItems ?? 6
 
 					// Properties
 					this.index = 0
@@ -1281,6 +1391,9 @@
 					this.time
 					this.touchStartX
 					this.touchEndX
+					this.groupedData = {}
+					this.yearLimits = {}
+					this.months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
 
 					// Handles
 					this.photo = document.querySelector('.photo')
@@ -1328,6 +1441,141 @@
 					}
 				}
 
+				// @b Render year months
+				//------------------------
+				renderYearMonths = (yearContainer, year, yearMode) => {
+					const applyVerticalLimit =
+						this.isYearsVisible &&
+						this.isMonthsVisible &&
+						this.filterYear !== this.filters.horizontal &&
+						yearMode === 'vertical'
+
+					const currentYearLimit = this.yearLimits[year] ?? this.maxVerticalItems
+
+					;[...this.months].reverse().forEach((month) => {
+						const items = this.groupedData[year]?.[month] || []
+						let monthContainer
+
+						if (this.isMonthsVisible && this.isYearsVisible) {
+							if (items.length > 0) {
+								monthContainer = this.buildMonthBox(yearContainer, month, year)
+							} else {
+								monthContainer = this.buildMonthBox(yearContainer)
+							}
+						} else {
+							monthContainer = yearContainer
+							yearContainer.classList.add('gallery_grid')
+						}
+
+						if (items.length > 0) {
+							const limit = applyVerticalLimit ? currentYearLimit : items.length
+							const visibleItems = items.slice(0, limit)
+							const hiddenCount = items.length - visibleItems.length
+
+							visibleItems.forEach((item) => {
+								const desc = `${item.date.split('.')[0]} \n${item.name}`
+								const path = `${item.year}/${item.date} - ${item.name}.jpg`
+								this.buildGalleryBox(monthContainer, desc, path, item.id)
+							})
+
+							if (applyVerticalLimit) {
+								const baseLimit = Number.isFinite(this.maxVerticalItems) ? this.maxVerticalItems : items.length
+								const expandedCount = Math.max(0, Math.min(limit, items.length) - baseLimit)
+
+								if (hiddenCount > 0) {
+									this.buildMoreBox(monthContainer, hiddenCount, year, items.length)
+								} else if (expandedCount > 0) {
+									this.buildLessBox(monthContainer, expandedCount, year)
+								}
+							}
+						}
+					})
+				}
+
+				// @b Expand year limit up to clicked month's total items
+				//------------------------
+				expandYearToCount = (year, targetLimit) => {
+					Log.start()
+					Log.enter(year, targetLimit)
+
+					const currentLimit = this.yearLimits[year] ?? this.maxVerticalItems
+					this.yearLimits[year] = Math.max(currentLimit, targetLimit)
+					this.rebuildSingleYear(year, 'vertical', false)
+					this.updateVisibility()
+
+					Log.exit()
+					Log.end()
+				}
+
+				// @b Collapse year limit back to default (maxVerticalItems)
+				//------------------------
+				collapseYearToDefault = (year) => {
+					Log.start()
+					Log.enter(year)
+
+					this.yearLimits[year] = this.maxVerticalItems
+					this.rebuildSingleYear(year, 'vertical', true)
+					this.updateVisibility()
+
+					Log.exit()
+					Log.end()
+				}
+
+				// @b Update base vertical limit from Grid select and refresh open vertical years
+				//------------------------
+				setMaxVerticalItems = (limit) => {
+					this.maxVerticalItems = limit
+					this.yearLimits = {}
+
+					if (!this.yearValues || !this.isYearsVisible || !this.isMonthsVisible) return
+					if (this.filterYear === this.filters.horizontal) return
+
+					let anyUpdated = false
+					this.yearValues.forEach((yearValue) => {
+						if (yearValue.dataset.mode === 'vertical') {
+							const year = yearValue.id
+							this.rebuildSingleYear(year, 'vertical', true)
+							anyUpdated = true
+						}
+					})
+					if (anyUpdated) {
+						this.updateVisibility()
+					}
+				}
+
+				// @b Rebuild single year
+				//------------------------
+				rebuildSingleYear = (year, nextMode, resetLimit = true) => {
+					const yearValue = Array.from(this.yearValues).find((el) => el.id === year)
+					const yearBox = Array.from(this.yearBoxes).find((el) => el.id === year)
+					if (!yearValue || !yearBox) return
+
+					if (resetLimit || nextMode === 'compact') {
+						this.yearLimits[year] = this.maxVerticalItems
+					}
+
+					yearValue.dataset.mode = nextMode
+					yearValue.dataset.open = nextMode === 'vertical' ? 'true' : 'false'
+
+					yearBox.dataset.mode = nextMode
+					yearBox.classList.add('gallery_year-content--hidden')
+					yearBox.classList.toggle('gallery_year-content--compact', nextMode === 'compact')
+					yearBox.classList.toggle('gallery_year-content--vertical', nextMode === 'vertical')
+
+					yearBox.innerHTML = ''
+					this.renderYearMonths(yearBox, year, nextMode)
+
+					this.monthValues.forEach((monthValue) => {
+						if (monthValue.id === year) {
+							monthValue.dataset.open = nextMode === 'vertical' ? 'true' : 'false'
+						}
+					})
+
+					this.boxes = document.querySelectorAll('.gallery_box')
+					this.monthValues = document.querySelectorAll('.gallery_month-value')
+					this.setActivePhoto()
+				}
+
 				// @b Prepare gallery
 				//------------------------
 				prepareGallery = (data, state) => {
@@ -1338,9 +1586,11 @@
 					this.isMonthsVisible = state.isMonthsVisible
 					this.isYearsVisible = state.isYearsVisible
 					this.isYearsCollapsed = state.isYearsCollapsed
+					this.filterYear = state.filterYear
 					this.time = state.time
 
-					// Clear gallery
+					// Clear gallery and per-year limits
+					this.yearLimits = {}
 					this.gallery.innerHTML = ''
 					this.gallery.classList.remove('gallery_grid')
 
@@ -1348,65 +1598,52 @@
 					const startYear = 1986
 					const currentYear = new Date().getFullYear()
 					const years = Array.from({ length: currentYear - startYear + 1 }, (_, i) => (startYear + i).toString())
-					const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
 
 					// Prepare data by year and month
-					const dataByYear = data.reduce((acc, item) => {
+					this.groupedData = data.reduce((acc, item) => {
 						if (!acc[item.year]) acc[item.year] = {}
 						if (!acc[item.year][item.month]) acc[item.year][item.month] = []
 						acc[item.year][item.month].push(item)
 						return acc
 					}, {})
-					Log.default(dataByYear)
+					Log.default(this.groupedData)
+
+					const initialYearMode = this.filterYear === this.filters.vertical ? 'vertical' : 'compact'
 
 					// Iterate over all years
 					years.reverse().forEach((year) => {
 						let yearContainer
 
 						if (this.isYearsVisible) {
-							yearContainer = this.buildYearBox(this.gallery, year)
+							yearContainer = this.buildYearBox(this.gallery, year, initialYearMode)
 						} else {
 							yearContainer = this.gallery
 						}
 
-						// Iterate over all months
-						;[...months].reverse().forEach((month) => {
-							const items = dataByYear[year]?.[month] || []
-							let monthContainer
-
-							if (this.isMonthsVisible & this.isYearsVisible) {
-								if (items.length > 0) {
-									monthContainer = this.buildMonthBox(yearContainer, month, year)
-								} else {
-									monthContainer = this.buildMonthBox(yearContainer)
-								}
-							} else {
-								monthContainer = yearContainer
-								yearContainer.classList.add('gallery_grid')
-							}
-
-							// Add items to the month container
-							if (items.length > 0) {
-								items.forEach((item) => {
-									const desc = `${item.date.split('.')[0]} \n${item.name}`
-									const path = `${item.year}/${item.date} - ${item.name}.jpg`
-									this.buildGalleryBox(monthContainer, desc, path, item.id)
-								})
-							}
-						})
+						this.renderYearMonths(yearContainer, year, initialYearMode)
 					})
 
-					// Get all boxex, years and months
+					// Get all boxes, years and months
 					this.boxes = document.querySelectorAll('.gallery_box')
 					this.monthValues = document.querySelectorAll('.gallery_month-value')
 					this.yearValues = document.querySelectorAll('.gallery_year-value')
 					this.yearBoxes = document.querySelectorAll('.gallery_year-content')
 
-					// Collapse years if necessary
+					// Collapse years if necessary (compact or vertical mode)
 					if (this.isYearsCollapsed) {
-						this.yearBoxes.forEach((yearBox) => yearBox.classList.add('gallery_year-content--hidden'))
-						this.yearValues.forEach((yearValue) => (yearValue.dataset.open = 'false'))
-						this.monthValues.forEach((monthValue) => (monthValue.dataset.open = 'false'))
+						this.yearBoxes.forEach((yearBox) => {
+							yearBox.classList.add('gallery_year-content--hidden')
+							yearBox.classList.add(
+								initialYearMode === 'vertical' ? 'gallery_year-content--vertical' : 'gallery_year-content--compact',
+							)
+						})
+						this.yearValues.forEach((yearValue) => {
+							yearValue.dataset.open = initialYearMode === 'vertical' ? 'true' : 'false'
+							yearValue.dataset.mode = initialYearMode
+						})
+						this.monthValues.forEach((monthValue) => {
+							monthValue.dataset.open = initialYearMode === 'vertical' ? 'true' : 'false'
+						})
 					}
 					Log.exit()
 				}
@@ -1440,16 +1677,66 @@
 					})
 				}
 
+				// @b Build more box
+				//------------------------
+				buildMoreBox = (parent, count, year, totalItems) => {
+					DOM.createElement({
+						parent: parent,
+						class: 'gallery_box gallery_more',
+						dataset: {
+							year: year,
+							total: totalItems,
+						},
+						listeners: {
+							click: (e) => {
+								e.stopPropagation()
+								this.expandYearToCount(year, totalItems)
+							},
+						},
+						children: [
+							DOM.createElement({
+								class: 'gallery_more-label',
+								children: [`+${count}`],
+							}),
+						],
+					})
+				}
+
+				// @b Build less box
+				//------------------------
+				buildLessBox = (parent, count, year) => {
+					DOM.createElement({
+						parent: parent,
+						class: 'gallery_box gallery_more gallery_less',
+						dataset: {
+							year: year,
+						},
+						listeners: {
+							click: (e) => {
+								e.stopPropagation()
+								this.collapseYearToDefault(year)
+							},
+						},
+						children: [
+							DOM.createElement({
+								class: 'gallery_more-label',
+								children: [`-${count}`],
+							}),
+						],
+					})
+				}
+
 				// @b Build year box
 				//------------------------
-				buildYearBox = (parent, year) => {
+				buildYearBox = (parent, year, mode = 'compact') => {
 					const yearTimeline = DOM.createElement({
 						class: 'gallery_year-timeline',
 						children: DOM.createElement({
 							class: 'gallery_year-value',
 							id: year,
 							dataset: {
-								open: 'true',
+								open: mode === 'vertical' ? 'true' : 'false',
+								mode: mode,
 							},
 							listeners: {
 								click: (e) => this.showHideYear(e),
@@ -1460,6 +1747,9 @@
 					const yearContent = DOM.createElement({
 						class: 'gallery_year-content',
 						id: year,
+						dataset: {
+							mode: mode,
+						},
 					})
 					const yearBox = DOM.createElement({
 						class: 'gallery_year',
@@ -1530,33 +1820,27 @@
 					Log.start()
 					Log.enter()
 
-					const yearValue = e.target // Get selected year value
-
-					// Toggle dataset about year value visibility of selected year
-					if (yearValue.dataset.open == 'false') {
-						yearValue.dataset.open = 'true'
-					} else {
-						yearValue.dataset.open = 'false'
+					// Never switch horizontal view to vertical or compact
+					if (this.filterYear === this.filters.horizontal) {
+						Log.exit()
+						Log.end()
+						return
 					}
 
-					// Toggle dataset about months values visibility of selected year
-					this.monthValues.forEach((monthValue) => {
-						if (monthValue.id == yearValue.id) {
-							if (monthValue.dataset.open == 'false') {
-								monthValue.dataset.open = 'true'
-							} else {
-								monthValue.dataset.open = 'false'
-							}
-						}
-					})
-					// Toggle visibility of the year section
-					this.yearBoxes.forEach((yearBox) => {
-						if (yearBox.id == yearValue.id) {
-							yearBox.classList.toggle('gallery_year-content--hidden')
-						}
-					})
-					// Update the visibility
+					const yearValue = e.target.closest('.gallery_year-value')
+					if (!yearValue) {
+						Log.exit()
+						Log.end()
+						return
+					}
+
+					const yearId = yearValue.id
+					const currentMode = yearValue.dataset.mode === 'vertical' ? 'vertical' : 'compact'
+					const nextMode = currentMode === 'compact' ? 'vertical' : 'compact'
+
+					this.rebuildSingleYear(yearId, nextMode)
 					this.updateVisibility()
+
 					Log.exit()
 					Log.end()
 				}
@@ -1568,7 +1852,7 @@
 
 					// Iterate over each gallery box
 					this.boxes.forEach((box) => {
-						if (box.id == this.index) {
+						if (box.id !== '' && box.id == this.index) {
 							// Add the "gallery_current" class to highlight the current box
 							box.classList.add('gallery_current')
 						} else {
@@ -1598,8 +1882,12 @@
 						this.photoNext.classList.remove('none') // Show the next photo button
 					}
 
-					const imgBox = document.getElementById(id) // Get the image box element
-					this.photoImage.setAttribute('src', imgBox?.dataset.src) // Set the source attribute of the photo image
+					const item = this.data[id]
+					const imgBox = document.getElementById(id) // Get the image box element if rendered
+					const desc = imgBox?.dataset.desc || (item ? `${item.date.split('.')[0]} - ${item.name}` : '')
+					const src = imgBox?.dataset.src || (item ? `${item.year}/${item.date} - ${item.name}.jpg` : '')
+
+					this.photoImage.setAttribute('src', src) // Set the source attribute of the photo image
 
 					// Remove previous event listeners to avoid duplication
 					this.photoImage.removeEventListener('load', this.onPhotoLoad)
@@ -1620,7 +1908,7 @@
 					this.onPhotoLoad = () => {
 						// Log.gray('Photo loaded successfully...')
 						clearTimeout(this.loadingTimeout) // Clear the loading timer
-						this.photoName.textContent = imgBox?.dataset.desc // Update photo name with description
+						this.photoName.textContent = desc // Update photo name with description
 						this.showContinue() // Continue the presentation
 					}
 
@@ -1762,7 +2050,13 @@
 					this.setState({ isPhotoOpen: true }) // Update the state to indicate that the photo is open
 
 					if (e) {
-						this.index = e.target.closest('.gallery_box').id // Get the index of the clicked gallery box
+						const box = e.target.closest('.gallery_box')
+						if (!box || box.id === '') {
+							Log.exit()
+							Log.end()
+							return
+						}
+						this.index = box.id // Get the index of the clicked gallery box
 					}
 
 					this.setPhoto(this.index) // Set the photo based on the index
@@ -1836,6 +2130,7 @@
 					Log.enter()
 					this.cat = [...cat] // Copy the categories array
 					this.data = [...data] // Copy the data array
+					this.maxVerticalItems = 6 
 
 					// Common filters
 					this.filters = {
@@ -1844,14 +2139,21 @@
 						auto: 'Automatycznie',
 						compact: 'Kompaktowo',
 						horizontal: 'Poziomo',
-						vertical: 'Pionowo'
+						vertical: 'Pionowo',
 					}
 					// Grid sizes
 					this.grid = {
 						S: '60px',
-						M: '96px',
+						M: '100px',
 						L: '150px',
 						XL: '210px',
+					}
+					// Vertical item limits
+					this.verticalLimits = {
+						1: 1,
+						3: 3,
+						6: 6,
+						Wszystko: Infinity,
 					}
 					// Time intervals
 					this.time = {
@@ -1861,18 +2163,48 @@
 						T4: 4000,
 					}
 
+					this.storageKey = 'TML_settings'
+					const saved = this.loadSettings()
+
+					const initCategory =
+						saved.filterCategory &&
+						(saved.filterCategory === this.filters.all || this.cat.includes(saved.filterCategory))
+							? saved.filterCategory
+							: this.filters.all
+
+					const validLayouts = [this.filters.none, this.filters.compact, this.filters.vertical, this.filters.horizontal]
+					const initYear = validLayouts.includes(saved.filterYear) ? saved.filterYear : this.filters.compact
+
+					const validGridSizes = Object.values(this.grid)
+					const initGrid = validGridSizes.includes(saved.grid) ? saved.grid : this.grid.S
+
+					const validVerticalLimits = Object.values(this.verticalLimits).map(String)
+					let initVerticalLimit = this.maxVerticalItems
+					if (saved.maxVerticalItems !== undefined && validVerticalLimits.includes(String(saved.maxVerticalItems))) {
+						initVerticalLimit = saved.maxVerticalItems === 'Infinity' ? Infinity : Number(saved.maxVerticalItems)
+					}
+					this.maxVerticalItems = initVerticalLimit
+
+					const validTimes = Object.values(this.time).map(Number)
+					const initTime =
+						saved.time !== undefined && validTimes.includes(Number(saved.time)) ? Number(saved.time) : this.time.T1
+
+					const initMenuOpen = typeof saved.isMenuOpen === 'boolean' ? saved.isMenuOpen : false
+
 					// Set initial state
 					this.state = {
-						isMenuOpen: false,
+						isMenuOpen: initMenuOpen,
 						isPhotoOpen: false,
 						isMonthsVisible: true,
-						isYearsVisible: true,
-						isYearsCollapsed: true,
-						filterCategory: this.filters.all,
+						isYearsVisible: initYear !== this.filters.none,
+						isYearsCollapsed: initYear !== this.filters.none && initYear !== this.filters.horizontal,
+						isVerticalMode: initYear === this.filters.vertical,
+						filterCategory: initCategory,
 						filterMonth: this.filters.all,
-						filterYear: this.filters.compact,
-						grid: this.grid.S,
-						time: this.time.T1,
+						filterYear: initYear,
+						grid: initGrid,
+						maxVerticalItems: initVerticalLimit,
+						time: initTime,
 					}
 
 					// Get root application element
@@ -1881,6 +2213,8 @@
 					// Create instance of Gallery
 					this.gallery = new Gallery({
 						setState: this.setState,
+						filters: this.filters,
+						maxVerticalItems: this.maxVerticalItems,
 					})
 
 					// Create instance of Header
@@ -1889,12 +2223,18 @@
 						root: this.root,
 						filters: this.filters,
 						grid: this.grid,
+						verticalLimits: this.verticalLimits,
 						time: this.time,
+						isMenuOpenInit: this.state.isMenuOpen,
+						categoryInit: this.state.filterCategory,
+						yearInit: this.state.filterYear,
 						gridInit: this.state.grid,
+						verticalLimitInit: this.maxVerticalItems,
 						timeInit: this.state.time,
 						setState: this.setState,
 						changeMargin: this.changeMargin,
 						updateData: this.updateData,
+						updateVerticalLimit: this.updateVerticalLimit,
 						updateTime: this.updateTime,
 					})
 
@@ -1919,12 +2259,52 @@
 					Log.exit()
 				}
 
+				// @b Load settings from ls
+				//------------------------
+				loadSettings = () => {
+					try {
+						const raw = localStorage.getItem(this.storageKey)
+						return raw ? JSON.parse(raw) : {}
+					} catch (e) {
+						Log.warn('Nie udało się odczytać ustawień z localStorage:', e)
+						return {}
+					}
+				}
+
+				// @b Save settings to ls
+				//------------------------
+				saveSettings = () => {
+					try {
+						const payload = {
+							isMenuOpen: Boolean(this.state.isMenuOpen),
+							filterCategory: this.state.filterCategory,
+							filterYear: this.state.filterYear,
+							grid: this.state.grid,
+							maxVerticalItems: this.state.maxVerticalItems === Infinity ? 'Infinity' : this.state.maxVerticalItems,
+							time: this.state.time,
+						}
+						localStorage.setItem(this.storageKey, JSON.stringify(payload))
+					} catch (e) {
+						Log.warn('Nie udało się zapisać ustawień w localStorage:', e)
+					}
+				}
+
 				// @b Set state
 				//------------------------
 				setState = (newState) => {
 					// Log.orange(newState) // Print function name
 					Log.enter.blue(newState)
 					this.state = { ...this.state, ...newState } // Update state
+					if (
+						'isMenuOpen' in newState ||
+						'filterCategory' in newState ||
+						'filterYear' in newState ||
+						'grid' in newState ||
+						'maxVerticalItems' in newState ||
+						'time' in newState
+					) {
+						this.saveSettings()
+					}
 					Log.exit()
 				}
 
@@ -2081,6 +2461,13 @@
 					this.gallery.updateVisibility() // Update the visibility of year and month elements in the gallery
 					this.gallery.setActivePhoto() // Set the active item for the current item in the gallery
 					Log.exit()
+				}
+
+				// @b Update vertical limit
+				//------------------------
+				updateVerticalLimit = (limit) => {
+					this.maxVerticalItems = limit
+					this.gallery.setMaxVerticalItems(limit)
 				}
 
 				// @b Update time
