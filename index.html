@@ -175,11 +175,14 @@
 				top: 10px;
 				right: 10px;
 				font-size: 20px;
-				background-color: rgb(0, 0, 0, 90%);
 				transition: 0.3s ease-out;
+				border-radius: 5px;
+				background-color: transparent;
+				backdrop-filter: blur(10px);
+				-webkit-backdrop-filter: blur(10px);
 			}
 			.header_bars:hover {
-				background-color: rgb(0, 0, 0, 100%);
+				color: #ccc;
 			}
 			@media (max-width: 640px) {
 				.header_bars--hide {
