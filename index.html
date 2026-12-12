@@ -718,6 +718,7 @@
 				min-width: 0;
 				aspect-ratio: var(--calendarRatio);
 				background: #161616;
+				overflow: hidden;
 			}
 			.calendar_day--empty {
 				background: transparent;
@@ -797,15 +798,15 @@
 					column-gap: 2px;
 					--calPhotoH: calc((100cqw - 12px) / 7 / var(--calendarRatio));
 					--calMoreH: clamp(14px, 16cqw, 18px);
-					--calDayH: calc(var(--calLimit, 1) * var(--calPhotoH) + (var(--calLimit, 1) - 1) * 1px + var(--calMoreH));
+					--calDayH: calc(var(--calLimit, 2) * var(--calPhotoH) + (var(--calLimit, 2) - 1) * 1px + var(--calMoreH));
 					container-type: inline-size;
 					grid-auto-rows: var(--calDayH);
 				}
 				.calendar:has([data-limit='Infinity']) .calendar_days,
 				.calendar[data-limit='Infinity'] .calendar_days {
-					flex: 1 1 auto;
 					grid-auto-rows: auto;
-					align-content: stretch;
+					align-content: start;
+					row-gap: 2px;
 				}
 				.calendar_day {
 					display: flex;
@@ -1529,7 +1530,8 @@
 					Log.enter()
 					const layoutValue = this.selectYear.value || this.filters.compact
 					const isColumnLayout = [this.filters.compact, this.filters.vertical].includes(layoutValue)
-					const isCalendarLayout = layoutValue === this.filters.calendar && window.matchMedia('(max-width: 640px)').matches
+					const isCalendarLayout = layoutValue === this.filters.calendar
+					const isMobile = window.matchMedia('(max-width: 640px)').matches
 
 					this.selectGrid.innerHTML = ''
 
@@ -1538,9 +1540,13 @@
 							DOM.createOption(this.selectGrid, String(val), label, String(val) === String(this.currentVerticalLimit))
 						})
 					} else if (isCalendarLayout) {
-						Object.entries(this.calendarLimits).forEach(([label, val]) => {
-							DOM.createOption(this.selectGrid, String(val), label, String(val) === String(this.currentCalendarLimit))
-						})
+						if (isMobile) {
+							Object.entries(this.calendarLimits).forEach(([label, val]) => {
+								DOM.createOption(this.selectGrid, String(val), label, String(val) === String(this.currentCalendarLimit))
+							})
+						} else {
+							DOM.createOption(this.selectGrid, 'Infinity', 'Stała', true)
+						}
 					} else {
 						Object.keys(this.grid).forEach((grid) => {
 							DOM.createOption(this.selectGrid, this.grid[grid], grid, this.grid[grid] == this.currentGridSize)
@@ -1667,7 +1673,7 @@
 						this.currentCalendarLimit = value
 						this.setState({ maxCalendarItems: limit })
 						this.updateCalendarLimit(limit)
-					} else {
+					} else if (layoutValue !== this.filters.calendar) {
 						this.currentGridSize = value
 						this.setState({ grid: value }) // Set state in main class
 
@@ -1709,7 +1715,7 @@
 					this.setState = props.setState
 					this.filters = props.filters
 					this.maxVerticalItems = props.maxVerticalItems ?? 6
-					this.maxCalendarItems = props.maxCalendarItems ?? 1
+					this.maxCalendarItems = props.maxCalendarItems ?? 2
 
 					// Properties
 					this.index = 0
@@ -2261,8 +2267,9 @@
 						this.calendarKeys = true
 						window.addEventListener('keyup', (e) => {
 							if (!this.calStep || !this.photo.classList.contains('none')) return
-							if (e.key == 'PageUp') this.calStep(-1)
-							if (e.key == 'PageDown') this.calStep(1)
+							if (e.target.closest?.('select, input, textarea')) return
+							if (e.key == 'PageUp' || e.key == 'ArrowLeft') this.calStep(-1)
+							if (e.key == 'PageDown' || e.key == 'ArrowRight') this.calStep(1)
 						})
 					}
 
@@ -2837,7 +2844,7 @@
 					this.cat = [...cat] // Copy the categories array
 					this.data = [...data] // Copy the data array
 					this.maxVerticalItems = 1
-					this.maxCalendarItems = 1
+					this.maxCalendarItems = 2
 
 					// Common filters
 					this.filters = {
@@ -2867,10 +2874,8 @@
 					}
 					// Calendar daily item limits
 					this.calendarLimits = {
-						1: 1,
-						2: 2,
-						3: 3,
-						Wszystko: Infinity,
+						Stała: 2,
+						Dynamiczna: Infinity,
 					}
 					// Time intervals
 					this.time = {
@@ -3066,10 +3071,10 @@
 					if (e.key === 'F9') {
 						this.gallery.showForward(e) // Show the presentation forward
 					}
-					if (e.key === 'ArrowLeft') {
+					if (e.key === 'ArrowLeft' && (this.state.isPhotoOpen || this.state.filterYear !== this.filters.calendar)) {
 						this.gallery.setNextPhoto(e) // Show the previous photo
 					}
-					if (e.key === 'ArrowRight') {
+					if (e.key === 'ArrowRight' && (this.state.isPhotoOpen || this.state.filterYear !== this.filters.calendar)) {
 						this.gallery.setPreviousPhoto(e) // Show the next photo
 					}
 					if (e.key === 'Enter') {
