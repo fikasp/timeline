@@ -777,6 +777,10 @@
 				.calendar {
 					--calendarArrow: 36px;
 				}
+				.calendar_month {
+					display: flex;
+					flex-direction: column;
+				}
 				.calendar_head {
 					padding: 4px 4px max(4px, env(safe-area-inset-bottom, 0px));
 				}
@@ -788,10 +792,40 @@
 				.calendar_loose {
 					width: calc(100% - 8px);
 				}
+				.calendar_days {
+					row-gap: 1px;
+					column-gap: 2px;
+					--calPhotoH: calc((100cqw - 12px) / 7 / var(--calendarRatio));
+					--calMoreH: clamp(14px, 16cqw, 18px);
+					--calDayH: calc(var(--calLimit, 1) * var(--calPhotoH) + (var(--calLimit, 1) - 1) * 1px + var(--calMoreH));
+					container-type: inline-size;
+					grid-auto-rows: var(--calDayH);
+				}
+				.calendar:has([data-limit='Infinity']) .calendar_days,
+				.calendar[data-limit='Infinity'] .calendar_days {
+					flex: 1 1 auto;
+					grid-auto-rows: auto;
+					align-content: stretch;
+				}
 				.calendar_day {
-					display: block;
+					display: flex;
+					flex-direction: column;
 					aspect-ratio: auto;
-					min-height: 116px;
+					height: var(--calDayH);
+					overflow: hidden;
+				}
+				.calendar_day .calendar_photos {
+					max-height: 100%;
+					overflow-y: auto;
+				}
+				.calendar[data-limit='Infinity'] .calendar_day {
+					height: auto;
+					min-height: var(--calPhotoH);
+					overflow: visible;
+				}
+				.calendar[data-limit='Infinity'] .calendar_day .calendar_photos {
+					max-height: none;
+					overflow-y: visible;
 				}
 				.calendar_photos,
 				.calendar_photos[data-cols='2'],
@@ -799,6 +833,15 @@
 					display: grid;
 					grid-template-columns: 1fr;
 					gap: 2px;
+				}
+				.calendar_more {
+					min-height: var(--calMoreH);
+					height: var(--calMoreH);
+				}
+				.calendar_more .gallery_more-label {
+					padding: 2px 3px;
+					line-height: 1;
+					font-size: clamp(8px, 10cqw, 11px);
 				}
 				.calendar_photos .gallery_img {
 					display: block;
@@ -1211,21 +1254,25 @@
 					this.filters = props.filters // Filters
 					this.grid = props.grid // Grid size
 					this.verticalLimits = props.verticalLimits // Vertical items count options
+					this.calendarLimits = props.calendarLimits // Calendar daily items count options
 					this.time = props.time // Time
 					this.isMenuOpenInit = Boolean(props.isMenuOpenInit) // Initial menu state
 					this.categoryInit = props.categoryInit ?? this.filters.all // Initial category
 					this.yearInit = props.yearInit ?? this.filters.compact // Initial layout
 					this.gridInit = props.gridInit // Initial grid size
 					this.verticalLimitInit = props.verticalLimitInit // Initial vertical items limit
+					this.calendarLimitInit = props.calendarLimitInit // Initial calendar items limit
 					this.timeInit = props.timeInit // Initial time
 					this.setState = props.setState // Function to set state
 					this.changeMargin = props.changeMargin // Function to change margin
 					this.updateData = props.updateData // Function to update data
 					this.updateVerticalLimit = props.updateVerticalLimit // Function to update vertical limit
+					this.updateCalendarLimit = props.updateCalendarLimit // Function to update calendar limit
 					this.updateTime = props.updateTime // Function to update time
 
 					this.currentGridSize = this.gridInit
 					this.currentVerticalLimit = this.verticalLimitInit
+					this.currentCalendarLimit = this.calendarLimitInit
 
 					this.isMenuOpen = this.isMenuOpenInit // Menu open/close flag
 
@@ -1482,12 +1529,18 @@
 					Log.enter()
 					const layoutValue = this.selectYear.value || this.filters.compact
 					const isColumnLayout = [this.filters.compact, this.filters.vertical].includes(layoutValue)
+					const isCalendarLayout =
+						layoutValue === this.filters.calendar && window.matchMedia('(max-width: 640px)').matches
 
 					this.selectGrid.innerHTML = ''
 
 					if (isColumnLayout) {
 						Object.entries(this.verticalLimits).forEach(([label, val]) => {
 							DOM.createOption(this.selectGrid, String(val), label, String(val) === String(this.currentVerticalLimit))
+						})
+					} else if (isCalendarLayout) {
+						Object.entries(this.calendarLimits).forEach(([label, val]) => {
+							DOM.createOption(this.selectGrid, String(val), label, String(val) === String(this.currentCalendarLimit))
 						})
 					} else {
 						Object.keys(this.grid).forEach((grid) => {
@@ -1600,6 +1653,8 @@
 					const value = this.selectGrid.value
 					const layoutValue = this.selectYear.value
 					const isColumnLayout = [this.filters.compact, this.filters.vertical].includes(layoutValue)
+					const isCalendarLayout =
+						layoutValue === this.filters.calendar && window.matchMedia('(max-width: 640px)').matches
 
 					Log.start()
 					Log.enter(value)
@@ -1609,6 +1664,11 @@
 						this.currentVerticalLimit = value
 						this.setState({ maxVerticalItems: limit })
 						this.updateVerticalLimit(limit)
+					} else if (isCalendarLayout) {
+						const limit = value === 'Infinity' ? Infinity : parseInt(value, 10)
+						this.currentCalendarLimit = value
+						this.setState({ maxCalendarItems: limit })
+						this.updateCalendarLimit(limit)
 					} else {
 						this.currentGridSize = value
 						this.setState({ grid: value }) // Set state in main class
@@ -1651,6 +1711,7 @@
 					this.setState = props.setState
 					this.filters = props.filters
 					this.maxVerticalItems = props.maxVerticalItems ?? 6
+					this.maxCalendarItems = props.maxCalendarItems ?? 1
 
 					// Properties
 					this.index = 0
@@ -1664,6 +1725,7 @@
 					this.touchEndX
 					this.groupedData = {}
 					this.yearLimits = {}
+					this.expandedCalendarDays = {}
 					this.months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
 
 					// Handles
@@ -1808,6 +1870,56 @@
 					Log.end()
 				}
 
+				// @b Expand single calendar day to show all photos
+				//------------------------
+				expandCalendarDay = (dayKey) => {
+					Log.start()
+					Log.enter(dayKey)
+					this.expandedCalendarDays[dayKey] = true
+					this.rebuildSingleCalendarDay(dayKey)
+					Log.exit()
+					Log.end()
+				}
+
+				// @b Collapse single calendar day back to base daily limit
+				//------------------------
+				collapseCalendarDay = (dayKey) => {
+					Log.start()
+					Log.enter(dayKey)
+					delete this.expandedCalendarDays[dayKey]
+					this.rebuildSingleCalendarDay(dayKey)
+					Log.exit()
+					Log.end()
+				}
+
+				// @b Rebuild single calendar day cell in place
+				//------------------------
+				rebuildSingleCalendarDay = (dayKey) => {
+					const cell = this.gallery.querySelector(`.calendar_day[data-day="${dayKey}"]`)
+					if (!cell) return
+					const existingPhotos = cell.querySelector('.calendar_photos')
+					if (existingPhotos) existingPhotos.remove()
+					const items = this.calByDay?.[dayKey] || []
+					this.buildCalendarPhotos(cell, items, true, dayKey)
+					this.boxes = document.querySelectorAll('.gallery_box')
+					this.setActivePhoto()
+				}
+
+				// @b Update daily calendar limit from Grid select and refresh active calendar month
+				//------------------------
+				setMaxCalendarItems = (limit) => {
+					this.maxCalendarItems = limit
+					this.expandedCalendarDays = {}
+					const calEl = this.gallery?.querySelector('.calendar')
+					if (calEl) {
+						calEl.dataset.limit = limit === Infinity ? 'Infinity' : String(limit)
+						calEl.style.setProperty('--calLimit', Number.isFinite(limit) ? String(limit) : '1')
+					}
+					if (this.filterYear === this.filters.calendar && this.calRenderMonth && this.calYm) {
+						this.calRenderMonth(this.calYm)
+					}
+				}
+
 				// @b Update base vertical limit from Grid select and refresh open vertical years
 				//------------------------
 				setMaxVerticalItems = (limit) => {
@@ -1876,13 +1988,15 @@
 					this.filterYear = state.filterYear
 					this.time = state.time
 
-					// Clear gallery and per-year limits
+					// Clear gallery and per-year / per-day limits
 					this.yearLimits = {}
+					this.expandedCalendarDays = {}
 					this.gallery.innerHTML = ''
 					this.gallery.classList.remove('gallery_grid')
 
 					// Calendar layout
 					this.calStep = null
+					this.calRenderMonth = null
 					if (state.filterYear == this.filters.calendar) {
 						this.prepareCalendar(data)
 						Log.exit()
@@ -1978,12 +2092,22 @@
 							;(byMonth[ym] ||= []).push(item)
 							if (day) (byDay[`${ym}-${day}`] ||= []).push(item)
 						})
+					this.calByDay = byDay
 					this.calYm ||= Object.keys(byMonth).sort().pop() || today.slice(0, 7)
 
 					// Clear gallery and prepare handles used by the rest of the gallery code
 					this.gallery.innerHTML = ''
 					this.yearValues = this.monthValues = this.yearBoxes = []
-					const root = DOM.createElement({ parent: this.gallery, class: 'calendar' })
+					const limitAttr = this.maxCalendarItems === Infinity ? 'Infinity' : String(this.maxCalendarItems)
+					const root = DOM.createElement({
+						parent: this.gallery,
+						class: 'calendar',
+						dataset: { limit: limitAttr },
+					})
+					root.style.setProperty(
+						'--calLimit',
+						Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1',
+					)
 					// Navigation bar (100% width): arrows and month / year pickers; wheel and swipe change month
 					const selectMonth = DOM.createElement({
 						type: 'select',
@@ -2084,6 +2208,11 @@
 					// Month: classic calendar grid (Mon-Sun) with photos in day cells
 					const showMonth = (ym) => {
 						this.calYm = ym
+						root.dataset.limit = this.maxCalendarItems === Infinity ? 'Infinity' : String(this.maxCalendarItems)
+						root.style.setProperty(
+							'--calLimit',
+							Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1',
+						)
 						month.innerHTML = ''
 
 						const [year, mon] = ym.split('-').map(Number)
@@ -2110,9 +2239,10 @@
 							const cell = DOM.createElement({
 								parent: grid,
 								class: `calendar_day${key == today ? ' calendar_day--today' : ''}`,
+								dataset: { day: key },
 								children: DOM.createElement({ class: 'calendar_number', children: String(day) }),
 							})
-							this.buildCalendarPhotos(cell, byDay[key] || [])
+							this.buildCalendarPhotos(cell, byDay[key] || [], true, key)
 						}
 
 						// Photos without exact day
@@ -2122,12 +2252,13 @@
 								class: 'calendar_loose',
 								children: DOM.createElement({ class: 'calendar_loose-title', children: 'Bez dokładnej daty' }),
 							})
-							this.buildCalendarPhotos(box, loose)
+							this.buildCalendarPhotos(box, loose, false)
 						}
 
 						this.boxes = document.querySelectorAll('.gallery_box')
 						this.setActivePhoto()
 					}
+					this.calRenderMonth = showMonth
 
 					// Step months (buttons, PageUp / PageDown)
 					this.calStep = (delta) => {
@@ -2149,16 +2280,29 @@
 					Log.exit()
 				}
 
+				// @b Check if mobile calendar mode is active
+				//------------------------
+				isMobileCalendar = () => window.matchMedia('(max-width: 640px)').matches
+
 				// @b Build calendar photos
 				//------------------------
-				buildCalendarPhotos = (parent, items) => {
+				buildCalendarPhotos = (parent, items, applyLimit = true, dayKey = null) => {
 					if (items.length == 0) return
+					const isMobile = this.isMobileCalendar()
+					const useLimit = applyLimit && isMobile
+					const isExpanded = Boolean(dayKey && this.expandedCalendarDays[dayKey])
+					const baseLimit = Number.isFinite(this.maxCalendarItems) ? this.maxCalendarItems : items.length
+					const limit = !useLimit || isExpanded ? items.length : baseLimit
+					const visibleItems = items.slice(0, limit)
+					const hiddenCount = items.length - visibleItems.length
+					const expandedCount = Math.max(0, visibleItems.length - baseLimit)
+					if (visibleItems.length == 0) return
 					const box = DOM.createElement({
 						parent: parent,
 						class: 'calendar_photos',
-						dataset: { cols: String(items.length == 1 ? 1 : items.length <= 4 ? 2 : 3) },
+						dataset: { cols: String(visibleItems.length == 1 ? 1 : visibleItems.length <= 4 ? 2 : 3) },
 					})
-					items.forEach((item) => {
+					visibleItems.forEach((item) => {
 						const path = `${item.year}/${item.date} - ${item.name}.jpg`
 						const desc = `${item.date.split('.')[0]} \n${item.name}` // Same description as in other layouts
 						DOM.createElement({
@@ -2179,6 +2323,45 @@
 							],
 						})
 					})
+					if (useLimit && dayKey) {
+						if (hiddenCount > 0) {
+							DOM.createElement({
+								parent: box,
+								class: 'gallery_box gallery_more calendar_more',
+								dataset: { day: dayKey },
+								listeners: {
+									click: (e) => {
+										e.stopPropagation()
+										this.expandCalendarDay(dayKey)
+									},
+								},
+								children: [
+									DOM.createElement({
+										class: 'gallery_more-label',
+										children: [`+${hiddenCount}`],
+									}),
+								],
+							})
+						} else if (expandedCount > 0) {
+							DOM.createElement({
+								parent: box,
+								class: 'gallery_box gallery_more gallery_less calendar_more',
+								dataset: { day: dayKey },
+								listeners: {
+									click: (e) => {
+										e.stopPropagation()
+										this.collapseCalendarDay(dayKey)
+									},
+								},
+								children: [
+									DOM.createElement({
+										class: 'gallery_more-label',
+										children: [`-${expandedCount}`],
+									}),
+								],
+							})
+						}
+					}
 				}
 
 				// @b Build gallery box
@@ -2664,6 +2847,7 @@
 					this.cat = [...cat] // Copy the categories array
 					this.data = [...data] // Copy the data array
 					this.maxVerticalItems = 1
+					this.maxCalendarItems = 1
 
 					// Common filters
 					this.filters = {
@@ -2689,6 +2873,13 @@
 						3: 3,
 						6: 6,
 						12: 12,
+						Wszystko: Infinity,
+					}
+					// Calendar daily item limits
+					this.calendarLimits = {
+						1: 1,
+						2: 2,
+						3: 3,
 						Wszystko: Infinity,
 					}
 					// Time intervals
@@ -2727,6 +2918,13 @@
 					}
 					this.maxVerticalItems = initVerticalLimit
 
+					const validCalendarLimits = Object.values(this.calendarLimits).map(String)
+					let initCalendarLimit = this.maxCalendarItems
+					if (saved.maxCalendarItems !== undefined && validCalendarLimits.includes(String(saved.maxCalendarItems))) {
+						initCalendarLimit = saved.maxCalendarItems === 'Infinity' ? Infinity : Number(saved.maxCalendarItems)
+					}
+					this.maxCalendarItems = initCalendarLimit
+
 					const validTimes = Object.values(this.time).map(Number)
 					const initTime =
 						saved.time !== undefined && validTimes.includes(Number(saved.time)) ? Number(saved.time) : this.time.T1
@@ -2746,6 +2944,7 @@
 						filterYear: initYear,
 						grid: initGrid,
 						maxVerticalItems: initVerticalLimit,
+						maxCalendarItems: initCalendarLimit,
 						time: initTime,
 					}
 
@@ -2757,6 +2956,7 @@
 						setState: this.setState,
 						filters: this.filters,
 						maxVerticalItems: this.maxVerticalItems,
+						maxCalendarItems: this.maxCalendarItems,
 					})
 
 					// Create instance of Header
@@ -2766,17 +2966,20 @@
 						filters: this.filters,
 						grid: this.grid,
 						verticalLimits: this.verticalLimits,
+						calendarLimits: this.calendarLimits,
 						time: this.time,
 						isMenuOpenInit: this.state.isMenuOpen,
 						categoryInit: this.state.filterCategory,
 						yearInit: this.state.filterYear,
 						gridInit: this.state.grid,
 						verticalLimitInit: this.maxVerticalItems,
+						calendarLimitInit: this.maxCalendarItems,
 						timeInit: this.state.time,
 						setState: this.setState,
 						changeMargin: this.changeMargin,
 						updateData: this.updateData,
 						updateVerticalLimit: this.updateVerticalLimit,
+						updateCalendarLimit: this.updateCalendarLimit,
 						updateTime: this.updateTime,
 					})
 
@@ -2828,6 +3031,7 @@
 							filterYear: this.state.filterYear,
 							grid: this.state.grid,
 							maxVerticalItems: this.state.maxVerticalItems === Infinity ? 'Infinity' : this.state.maxVerticalItems,
+							maxCalendarItems: this.state.maxCalendarItems === Infinity ? 'Infinity' : this.state.maxCalendarItems,
 							time: this.state.time,
 						}
 						localStorage.setItem(this.storageKey, JSON.stringify(payload))
@@ -2848,6 +3052,7 @@
 						'filterYear' in newState ||
 						'grid' in newState ||
 						'maxVerticalItems' in newState ||
+						'maxCalendarItems' in newState ||
 						'time' in newState
 					) {
 						this.saveSettings()
@@ -2918,6 +3123,19 @@
 				//------------------------
 				changeMargin = () => {
 					Log.enter()
+
+					const isMobileNow = window.matchMedia('(max-width: 640px)').matches
+					if (this.lastIsMobile !== undefined && this.lastIsMobile !== isMobileNow) {
+						this.lastIsMobile = isMobileNow
+						if (this.state.filterYear === this.filters.calendar) {
+							this.header.prepareGrid()
+							if (this.gallery.calRenderMonth && this.gallery.calYm) {
+								this.gallery.calRenderMonth(this.gallery.calYm)
+							}
+						}
+					} else {
+						this.lastIsMobile = isMobileNow
+					}
 
 					const windowHeight = window.innerHeight // Get the height of the window
 					const headerHeight = this.header.headerDiv.offsetHeight // Get the height of the header
@@ -3015,6 +3233,13 @@
 				updateVerticalLimit = (limit) => {
 					this.maxVerticalItems = limit
 					this.gallery.setMaxVerticalItems(limit)
+				}
+
+				// @b Update calendar limit
+				//------------------------
+				updateCalendarLimit = (limit) => {
+					this.maxCalendarItems = limit
+					this.gallery.setMaxCalendarItems(limit)
 				}
 
 				// @b Update time
