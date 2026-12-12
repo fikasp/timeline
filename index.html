@@ -1529,8 +1529,7 @@
 					Log.enter()
 					const layoutValue = this.selectYear.value || this.filters.compact
 					const isColumnLayout = [this.filters.compact, this.filters.vertical].includes(layoutValue)
-					const isCalendarLayout =
-						layoutValue === this.filters.calendar && window.matchMedia('(max-width: 640px)').matches
+					const isCalendarLayout = layoutValue === this.filters.calendar && window.matchMedia('(max-width: 640px)').matches
 
 					this.selectGrid.innerHTML = ''
 
@@ -1653,8 +1652,7 @@
 					const value = this.selectGrid.value
 					const layoutValue = this.selectYear.value
 					const isColumnLayout = [this.filters.compact, this.filters.vertical].includes(layoutValue)
-					const isCalendarLayout =
-						layoutValue === this.filters.calendar && window.matchMedia('(max-width: 640px)').matches
+					const isCalendarLayout = layoutValue === this.filters.calendar && window.matchMedia('(max-width: 640px)').matches
 
 					Log.start()
 					Log.enter(value)
@@ -2104,10 +2102,7 @@
 						class: 'calendar',
 						dataset: { limit: limitAttr },
 					})
-					root.style.setProperty(
-						'--calLimit',
-						Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1',
-					)
+					root.style.setProperty('--calLimit', Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1')
 					// Navigation bar (100% width): arrows and month / year pickers; wheel and swipe change month
 					const selectMonth = DOM.createElement({
 						type: 'select',
@@ -2209,10 +2204,7 @@
 					const showMonth = (ym) => {
 						this.calYm = ym
 						root.dataset.limit = this.maxCalendarItems === Infinity ? 'Infinity' : String(this.maxCalendarItems)
-						root.style.setProperty(
-							'--calLimit',
-							Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1',
-						)
+						root.style.setProperty('--calLimit', Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1')
 						month.innerHTML = ''
 
 						const [year, mon] = ym.split('-').map(Number)
@@ -2226,9 +2218,7 @@
 
 						// Weekdays (sticky header)
 						const weekdays = DOM.createElement({ parent: month, class: 'calendar_weekdays' })
-						dayNames.forEach((name) =>
-							DOM.createElement({ parent: weekdays, class: 'calendar_weekday', children: name }),
-						)
+						dayNames.forEach((name) => DOM.createElement({ parent: weekdays, class: 'calendar_weekday', children: name }))
 
 						// Days
 						const grid = DOM.createElement({ parent: month, class: 'calendar_days' })
@@ -2987,11 +2977,7 @@
 					window.addEventListener('keyup', (e) => this.checkKeys(e))
 					window.addEventListener('resize', (e) => this.changeMargin(e))
 					window.addEventListener('wheel', (e) => this.checkWheel(e))
-					this.gallery.gallery.addEventListener('click', () => {
-						if (window.innerWidth <= 640 && this.header.isMenuOpen) {
-							this.header.showHideMenu()
-						}
-					})
+
 					// this.header.buttonBackward.addEventListener('click', (e) => this.gallery.showBackward(e))
 					// this.header.buttonForward.addEventListener('click', (e) => this.gallery.showForward(e))
 					// Initialize the application
