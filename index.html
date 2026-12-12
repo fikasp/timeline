@@ -344,6 +344,7 @@
 				gap: 2px;
 			}
 			.gallery_box {
+				container-type: inline-size;
 				display: flex;
 				position: relative;
 				min-width: 0;
@@ -392,7 +393,7 @@
 			}
 			.gallery_text {
 				position: absolute;
-				padding: 8px 5px;
+				padding: clamp(2px, 6cqw, 8px) clamp(2px, 4cqw, 5px);
 				width: 100%;
 				text-align: center;
 				text-shadow: 0 0 5px #000;
@@ -401,7 +402,13 @@
 				cursor: pointer;
 				white-space: pre-line;
 				font-size: var(--fontSize);
+				font-size: clamp(6px, 10cqw, 14px);
 				opacity: 0;
+			}
+			@container (max-width: 44px) {
+				.gallery_text {
+					display: none;
+				}
 			}
 			.gallery_img {
 				width: 100%;
@@ -448,7 +455,6 @@
 					padding: 7px 5px;
 					font-size: 12px;
 				}
-				
 				.gallery_more {
 					min-height: 20px;
 				}
@@ -590,6 +596,166 @@
 			}
 			.hide {
 				animation: hide 0.5s;
+			}
+			/*------------------------*/
+			/* @g CALENDAR
+			/*------------------------*/
+			.calendar {
+				--calendarRatio: calc(4 / 3);
+				--calendarArrow: 54px;
+				--calendarChrome: 120px;
+				--calendarWeekday: 39px;
+				display: flex;
+				flex-direction: column;
+				min-height: calc(100vh - var(--marginTop));
+				--calendarMaxWidth: calc((100vh - var(--marginTop) - var(--calendarChrome)) * 7 * var(--calendarRatio) / 6);
+				transition: min-height 0.3s ease-out;
+			}
+			@supports (height: 100dvh) {
+				.calendar {
+					min-height: calc(100dvh - var(--marginTop));
+					--calendarMaxWidth: calc((100dvh - var(--marginTop) - var(--calendarChrome)) * 7 * var(--calendarRatio) / 6);
+				}
+			}
+			.calendar_month {
+				flex: 1 1 auto;
+				touch-action: pan-y;
+			}
+			.calendar_head {
+				order: 1;
+				position: sticky;
+				bottom: 0;
+				z-index: 3;
+				display: flex;
+				align-items: stretch;
+				gap: 2px;
+				box-sizing: border-box;
+				width: 100%;
+				padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+				background: #111;
+				touch-action: none;
+				user-select: none;
+			}
+			.calendar_select {
+				flex: 1 1 0;
+				min-width: 0;
+				padding: 8px 4px;
+				font-family: inherit;
+				font-size: 16px;
+				font-weight: normal;
+				color: #fff;
+				background: #222;
+				border: none;
+				border-radius: 2px;
+				cursor: pointer;
+				appearance: none;
+				text-align: center;
+				text-align-last: center;
+			}
+			.calendar_arrow {
+				flex: 0 0 auto;
+				padding: 8px var(--calendarArrow);
+				font-family: inherit;
+				font-size: 18px;
+				color: #fff;
+				background: #222;
+				border: none;
+				border-radius: 2px;
+				cursor: pointer;
+				transition: 0.2s;
+			}
+			.calendar_arrow:hover {
+				background: #444;
+			}
+			.calendar_days {
+				display: grid;
+				grid-template-columns: repeat(7, minmax(0, 1fr));
+				gap: 2px;
+				box-sizing: border-box;
+				width: calc(100% - 16px);
+				max-width: var(--calendarMaxWidth);
+				margin: 8px auto 0;
+				transition: max-width 0.3s ease-out;
+			}
+			.calendar_weekday {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				height: var(--calendarWeekday);
+				font-size: 12px;
+				color: #888;
+			}
+			.calendar_day {
+				container-type: inline-size;
+				position: relative;
+				min-width: 0;
+				aspect-ratio: var(--calendarRatio);
+				background: #161616;
+			}
+			.calendar_day--empty {
+				background: transparent;
+			}
+			.calendar_day--today {
+				outline: 1px solid #fff;
+			}
+			.calendar_number {
+				position: absolute;
+				top: 3px;
+				left: 5px;
+				z-index: 1;
+				font-size: clamp(8px, 8cqw, 14px);
+				color: #aaa;
+				text-shadow:
+					0 0 3px #000,
+					0 0 3px #000;
+				pointer-events: none;
+			}
+			.calendar_day:has(.gallery_box:hover) .calendar_number {
+				opacity: 0;
+			}
+			.calendar_photos {
+				display: grid;
+				gap: 2px;
+				align-content: start;
+				grid-template-columns: 1fr;
+			}
+			.calendar_photos[data-cols='2'] {
+				grid-template-columns: repeat(2, 1fr);
+			}
+			.calendar_photos[data-cols='3'] {
+				grid-template-columns: repeat(3, 1fr);
+			}
+			.calendar_photo {
+				cursor: pointer;
+			}
+			.calendar_loose {
+				box-sizing: border-box;
+				width: calc(100% - 16px);
+				max-width: var(--calendarMaxWidth);
+				margin: 10px auto 0;
+				padding: 6px;
+				background: #161616;
+				transition: max-width 0.3s ease-out;
+			}
+			.calendar_loose-title {
+				padding-bottom: 6px;
+				font-size: 12px;
+				color: #888;
+			}
+			.calendar_loose .calendar_photos {
+				grid-template-columns: repeat(auto-fill, minmax(min(var(--gridSize), 100%), 1fr));
+			}
+			@media (max-width: 640px) {
+				.calendar {
+					--calendarArrow: 36px;
+				}
+				.calendar_select {
+					font-size: 14px;
+				}
+				.calendar_days,
+				.calendar_loose {
+					width: calc(100% - 8px);
+				}
 			}
 		</style>
 		<!--#endregion -->
@@ -1236,6 +1402,13 @@
 						this.yearInit === this.filters.compact,
 					) // Create "Compact" option
 
+					DOM.createOption(
+						this.selectYear,
+						this.filters.calendar,
+						this.filters.calendar,
+						this.yearInit === this.filters.calendar,
+					) // Create "Calendar" option
+
 					if (this.yearInit === this.filters.compact) {
 						this.root.style.setProperty('--yearHeight', `44px`)
 					} else if (this.yearInit === this.filters.vertical) {
@@ -1649,6 +1822,14 @@
 					this.gallery.innerHTML = ''
 					this.gallery.classList.remove('gallery_grid')
 
+					// Calendar layout
+					this.calStep = null
+					if (state.filterYear == this.filters.calendar) {
+						this.prepareCalendar(data)
+						Log.exit()
+						return
+					}
+
 					// Get years from 1986 to the current year
 					const startYear = 1986
 					const currentYear = new Date().getFullYear()
@@ -1701,6 +1882,239 @@
 						})
 					}
 					Log.exit()
+				}
+
+				// @b Prepare calendar
+				//------------------------
+				prepareCalendar = (data) => {
+					Log.enter()
+					const monthNames = [
+						'Styczeń',
+						'Luty',
+						'Marzec',
+						'Kwiecień',
+						'Maj',
+						'Czerwiec',
+						'Lipiec',
+						'Sierpień',
+						'Wrzesień',
+						'Październik',
+						'Listopad',
+						'Grudzień',
+					]
+					const dayNames = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']
+					const pad = (n) => String(n).padStart(2, '0')
+					const now = new Date()
+					const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+
+					// Index data by month (YYYY-MM) and by day (YYYY-MM-DD)
+					const byMonth = {}
+					const byDay = {}
+					;[...data]
+						.sort((a, b) => a.date.localeCompare(b.date, undefined, { numeric: true }))
+						.forEach((item) => {
+							if (!item.month) return
+							const ym = `${item.year}-${item.month}`
+							const day = item.date.match(/^\d{4}-\d{2}-(\d{2})/)?.[1]
+							;(byMonth[ym] ||= []).push(item)
+							if (day) (byDay[`${ym}-${day}`] ||= []).push(item)
+						})
+					this.calYm ||= Object.keys(byMonth).sort().pop() || today.slice(0, 7)
+
+					// Clear gallery and prepare handles used by the rest of the gallery code
+					this.gallery.innerHTML = ''
+					this.yearValues = this.monthValues = this.yearBoxes = []
+					const root = DOM.createElement({ parent: this.gallery, class: 'calendar' })
+					// Navigation bar (100% width): arrows and month / year pickers; wheel and swipe change month
+					const selectMonth = DOM.createElement({
+						type: 'select',
+						class: 'calendar_select',
+						listeners: { change: () => showMonth(`${selectYear.value}-${selectMonth.value}`) },
+					})
+					const selectYear = DOM.createElement({
+						type: 'select',
+						class: 'calendar_select calendar_select--year',
+						listeners: { change: () => showMonth(`${selectYear.value}-${selectMonth.value}`) },
+					})
+					monthNames.forEach((name, i) => DOM.createOption(selectMonth, pad(i + 1), name))
+					for (let y = now.getFullYear(); y >= 1986; y--) DOM.createOption(selectYear, String(y))
+					const head = DOM.createElement({
+						parent: root,
+						class: 'calendar_head',
+						children: [
+							DOM.createElement({
+								type: 'button',
+								class: 'calendar_arrow',
+								children: '‹',
+								listeners: { click: () => this.calStep(-1) },
+							}),
+							selectMonth,
+							selectYear,
+							DOM.createElement({
+								type: 'button',
+								class: 'calendar_arrow',
+								children: '›',
+								listeners: { click: () => this.calStep(1) },
+							}),
+						],
+					})
+					const unitOf = (e) => (e.target.closest?.('.calendar_select--year') ? 12 : 1) // Over the year picker: step by year
+					let wheelAt = 0
+					head.addEventListener(
+						'wheel',
+						(e) => {
+							e.preventDefault()
+							if (Date.now() - wheelAt < 150) return
+							wheelAt = Date.now()
+							this.calStep(((e.deltaY || e.deltaX) > 0 ? -1 : 1) * unitOf(e))
+						},
+						{ passive: false },
+					)
+					let touchX = 0
+					let touchY = 0
+					let touchUnit = 1
+					head.addEventListener(
+						'touchstart',
+						(e) => {
+							touchX = e.touches[0].clientX
+							touchY = e.touches[0].clientY
+							touchUnit = unitOf(e)
+						},
+						{ passive: true },
+					)
+					head.addEventListener(
+						'touchmove',
+						(e) => {
+							const dx = e.touches[0].clientX - touchX
+							const dy = e.touches[0].clientY - touchY
+							const d = Math.abs(dx) > Math.abs(dy) ? dx : dy
+							if (Math.abs(d) < 36) return
+							this.calStep((d < 0 ? -1 : 1) * touchUnit)
+							touchX = e.touches[0].clientX
+							touchY = e.touches[0].clientY
+						},
+						{ passive: true },
+					)
+
+					const month = DOM.createElement({ parent: root, class: 'calendar_month' })
+
+					// Swipe left / right on the calendar changes month
+					let swipeX = null
+					let swipeY = 0
+					month.addEventListener(
+						'touchstart',
+						(e) => {
+							swipeX = e.touches.length == 1 ? e.touches[0].clientX : null
+							swipeY = e.touches[0].clientY
+						},
+						{ passive: true },
+					)
+					month.addEventListener(
+						'touchend',
+						(e) => {
+							if (swipeX === null) return
+							const dx = e.changedTouches[0].clientX - swipeX
+							const dy = e.changedTouches[0].clientY - swipeY
+							swipeX = null
+							if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+							this.calStep(dx < 0 ? -1 : 1)
+						},
+						{ passive: true },
+					)
+
+					// Month: classic calendar grid (Mon-Sun) with photos in day cells
+					const showMonth = (ym) => {
+						this.calYm = ym
+						month.innerHTML = ''
+
+						const [year, mon] = ym.split('-').map(Number)
+						const items = byMonth[ym] || []
+						const loose = items.filter((item) => !/^\d{4}-\d{2}-\d{2}/.test(item.date))
+						const daysCount = new Date(year, mon, 0).getDate()
+						const offset = (new Date(year, mon - 1, 1).getDay() + 6) % 7
+
+						selectMonth.value = pad(mon)
+						selectYear.value = String(year)
+
+						// Days
+						const grid = DOM.createElement({ parent: month, class: 'calendar_days' })
+						dayNames.forEach((name) => DOM.createElement({ parent: grid, class: 'calendar_weekday', children: name }))
+						for (let i = 0; i < offset; i++)
+							DOM.createElement({ parent: grid, class: 'calendar_day calendar_day--empty' })
+						for (let day = 1; day <= daysCount; day++) {
+							const key = `${ym}-${pad(day)}`
+							const cell = DOM.createElement({
+								parent: grid,
+								class: `calendar_day${key == today ? ' calendar_day--today' : ''}`,
+								children: DOM.createElement({ class: 'calendar_number', children: String(day) }),
+							})
+							this.buildCalendarPhotos(cell, byDay[key] || [])
+						}
+
+						// Photos without exact day
+						if (loose.length > 0) {
+							const box = DOM.createElement({
+								parent: month,
+								class: 'calendar_loose',
+								children: DOM.createElement({ class: 'calendar_loose-title', children: 'Bez dokładnej daty' }),
+							})
+							this.buildCalendarPhotos(box, loose)
+						}
+
+						this.boxes = document.querySelectorAll('.gallery_box')
+						this.setActivePhoto()
+					}
+
+					// Step months (buttons, PageUp / PageDown)
+					this.calStep = (delta) => {
+						const [year, mon] = this.calYm.split('-').map(Number)
+						const date = new Date(year, mon - 1 + delta, 1)
+						if (date.getFullYear() < 1986 || date.getFullYear() > now.getFullYear()) return
+						showMonth(`${date.getFullYear()}-${pad(date.getMonth() + 1)}`)
+					}
+					if (!this.calendarKeys) {
+						this.calendarKeys = true
+						window.addEventListener('keyup', (e) => {
+							if (!this.calStep || !this.photo.classList.contains('none')) return
+							if (e.key == 'PageUp') this.calStep(-1)
+							if (e.key == 'PageDown') this.calStep(1)
+						})
+					}
+
+					showMonth(this.calYm)
+					Log.exit()
+				}
+
+				// @b Build calendar photos
+				//------------------------
+				buildCalendarPhotos = (parent, items) => {
+					if (items.length == 0) return
+					const box = DOM.createElement({
+						parent: parent,
+						class: 'calendar_photos',
+						dataset: { cols: String(items.length == 1 ? 1 : items.length <= 4 ? 2 : 3) },
+					})
+					items.forEach((item) => {
+						const path = `${item.year}/${item.date} - ${item.name}.jpg`
+						const desc = `${item.date.split('.')[0]} \n${item.name}` // Same description as in other layouts
+						DOM.createElement({
+							parent: box,
+							class: 'gallery_box calendar_photo',
+							id: item.id,
+							dataset: { desc: desc.replace('\n', ' - '), src: path },
+							listeners: { click: (e) => this.showPhoto(e) },
+							children: [
+								DOM.createElement({
+									type: 'img',
+									class: 'gallery_img',
+									alt: desc,
+									loading: 'lazy',
+									src: path.replace(/(\/)([^/]+)\.([^/.]+)$/, '$1webp/$2.webp'),
+								}),
+								DOM.createElement({ class: 'gallery_text', children: [desc] }),
+							],
+						})
+					})
 				}
 
 				// @b Build gallery box
@@ -2195,6 +2609,7 @@
 						compact: 'Kompaktowo',
 						horizontal: 'Poziomo',
 						vertical: 'Pionowo',
+						calendar: 'Kalendarz',
 					}
 					// Grid sizes
 					this.grid = {
@@ -2229,7 +2644,13 @@
 							? saved.filterCategory
 							: this.filters.all
 
-					const validLayouts = [this.filters.none, this.filters.compact, this.filters.vertical, this.filters.horizontal]
+					const validLayouts = [
+						this.filters.none,
+						this.filters.compact,
+						this.filters.vertical,
+						this.filters.horizontal,
+						this.filters.calendar,
+					]
 					const initYear = validLayouts.includes(saved.filterYear) ? saved.filterYear : this.filters.compact
 
 					const validGridSizes = Object.values(this.grid)
