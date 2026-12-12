@@ -65,7 +65,7 @@
 
 			/*------------------------*/
 			/* @g HEADER
-			/*------------------------*/
+			   /*------------------------*/
 			.header {
 				z-index: 2;
 				background-color: black;
@@ -174,11 +174,18 @@
 				top: 10px;
 				right: 10px;
 				font-size: 20px;
-				background-color: rgb(0, 0, 0, 50%);
-				transition: 0.5s;
+				background-color: rgb(0, 0, 0, 90%);
+				transition: 0.3s ease-out;
 			}
 			.header_bars:hover {
 				background-color: rgb(0, 0, 0, 100%);
+			}
+			@media (max-width: 640px) {
+				.header_bars--hide {
+					opacity: 0;
+					pointer-events: none;
+					transform: translateY(-100%);
+				}
 			}
 
 			/*------------------------*/
@@ -609,7 +616,7 @@
 				--calendarRatio: calc(4 / 3);
 				--calendarArrow: 54px;
 				--calendarChrome: 120px;
-				--calendarWeekday: 39px;
+				--calendarWeekday: 46px;
 				display: flex;
 				flex-direction: column;
 				min-height: calc(100vh - var(--marginTop));
@@ -1276,6 +1283,7 @@
 				init = () => {
 					Log.enter('Header')
 					this.headerDiv.classList.toggle('hide', !this.isMenuOpen)
+					this.headerBars.classList.toggle('header_bars--hide', this.isMenuOpen)
 					this.prepareCategories() // Prepare the categories
 					this.prepareMonths() // Prepare the months
 					this.prepareYears() // Prepare the years
@@ -1384,6 +1392,7 @@
 
 					this.headerDiv.classList.toggle('hide') // Toggle hide class on header div
 					this.isMenuOpen = !this.isMenuOpen // Toggle isMenuOpen flag
+					this.headerBars.classList.toggle('header_bars--hide', this.isMenuOpen)
 
 					this.setState({ isMenuOpen: this.isMenuOpen }) // Set state in main class
 					this.changeMargin() // Update margins
@@ -2775,6 +2784,11 @@
 					window.addEventListener('keyup', (e) => this.checkKeys(e))
 					window.addEventListener('resize', (e) => this.changeMargin(e))
 					window.addEventListener('wheel', (e) => this.checkWheel(e))
+					this.gallery.gallery.addEventListener('click', () => {
+						if (window.innerWidth <= 640 && this.header.isMenuOpen) {
+							this.header.showHideMenu()
+						}
+					})
 					// this.header.buttonBackward.addEventListener('click', (e) => this.gallery.showBackward(e))
 					// this.header.buttonForward.addEventListener('click', (e) => this.gallery.showForward(e))
 					// Initialize the application
