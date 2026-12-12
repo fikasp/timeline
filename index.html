@@ -505,14 +505,14 @@
 				display: flex;
 				flex-direction: column;
 				min-height: calc(100vh - var(--marginTop));
-				--calendarMaxWidth: calc((100vh - var(--marginTop) - var(--calendarChrome)) * 7 * var(--calendarRatio) / 6);
+				--calendarMaxWidth: calc((100vh - var(--marginTop) - var(--calendarChrome)) * 7 * var(--calendarRatio) / 6 );
 				transition: min-height 0.3s ease-out;
 				background: #111;
 			}
 			@supports (height: 100dvh) {
 				.calendar {
 					min-height: calc(100dvh - var(--marginTop));
-					--calendarMaxWidth: calc((100dvh - var(--marginTop) - var(--calendarChrome)) * 7 * var(--calendarRatio) / 6);
+					--calendarMaxWidth: calc((100dvh - var(--marginTop) - var(--calendarChrome)) * 7 * var(--calendarRatio) / 6 + 24px);
 				}
 			}
 			.calendar_month {
