@@ -29,7 +29,7 @@
 		<style>
 			/*------------------------*/
 			/* @g GENERAL
-      /*------------------------*/
+			   /*------------------------*/
 			* {
 				margin: 0;
 				padding: 0;
@@ -65,7 +65,7 @@
 
 			/*------------------------*/
 			/* @g HEADER
-      /*------------------------*/
+			   /*------------------------*/
 			.header {
 				z-index: 2;
 				background-color: black;
@@ -461,7 +461,7 @@
 			}
 			/*------------------------*/
 			/* @g PHOTO
-      /*------------------------*/
+			   /*------------------------*/
 			.photo {
 				display: flex;
 				justify-content: center;
@@ -745,6 +745,7 @@
 			.calendar_loose .calendar_photos {
 				grid-template-columns: repeat(auto-fill, minmax(min(var(--gridSize), 100%), 1fr));
 			}
+
 			@media (max-width: 640px) {
 				.calendar {
 					--calendarArrow: 36px;
@@ -755,6 +756,24 @@
 				.calendar_days,
 				.calendar_loose {
 					width: calc(100% - 8px);
+				}
+				.calendar_day {
+					display: block;
+					aspect-ratio: auto;
+					min-height: 116px;
+				}
+				.calendar_photos,
+				.calendar_photos[data-cols='2'],
+				.calendar_photos[data-cols='3'] {
+					display: grid;
+					grid-template-columns: 1fr;
+					gap: 2px;
+				}
+				.calendar_photos .gallery_img {
+					display: block;
+					width: 100%;
+					height: auto;
+					aspect-ratio: 4 / 3;
 				}
 			}
 		</style>
