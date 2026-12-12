@@ -258,6 +258,20 @@
 			.gallery_year-content--compact {
 				height: var(--yearHeight);
 				overflow: hidden;
+				grid-auto-rows: 100%;
+			}
+			.gallery_year-content--compact .gallery_month,
+			.gallery_year-content--compact .gallery_month-content {
+				min-height: 0;
+			}
+			.gallery_year-content--compact .gallery_box {
+				flex: 1 1 auto;
+				min-height: 0;
+			}
+			.gallery_year-content--compact .gallery_img {
+				height: 100%;
+				aspect-ratio: auto;
+				object-fit: cover;
 			}
 			.gallery_year-content--vertical {
 				height: auto;
@@ -448,7 +462,7 @@
 					grid-row-gap: 3px;
 				}
 				.gallery_year-content--compact {
-					height: 20px;
+					height: 27px;
 				}
 				.gallery_year:has(.gallery_year-content--compact) {
 					min-height: 10px;
