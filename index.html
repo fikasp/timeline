@@ -456,7 +456,7 @@
 				.gallery_year-content--hidden .gallery_more-label {
 					padding: 2px;
 					line-height: 1;
-					font-size: 6px;
+					font-size: 8px;
 				}
 				.gallery_year-content--hidden .gallery_text {
 					display: none;
@@ -808,7 +808,7 @@
 				box-sizing: border-box;
 				width: calc(100% - 16px);
 				max-width: var(--calendarMaxWidth);
-				margin: 10px auto 0;
+				margin: 4px auto 0;
 				padding: 6px;
 				background: #161616;
 				transition: max-width 0.3s ease-out;
@@ -817,9 +817,10 @@
 				padding-bottom: 6px;
 				font-size: 12px;
 				color: #888;
+				display: none;
 			}
 			.calendar_loose .calendar_photos {
-				grid-template-columns: repeat(auto-fill, minmax(min(var(--gridSize), 100%), 1fr));
+				grid-template-columns: repeat(auto-fill, minmax(min(14%, 100%), 1fr));
 			}
 
 			@media (max-width: 640px) {
@@ -2251,7 +2252,7 @@
 							e.preventDefault()
 							if (Date.now() - wheelAt < 150) return
 							wheelAt = Date.now()
-							this.calStep(((e.deltaY || e.deltaX) > 0 ? -1 : 1) * unitOf(e))
+							this.calStep(((e.deltaY || e.deltaX) > 0 ? 1 : -1) * unitOf(e))
 						},
 						{ passive: false },
 					)
@@ -2979,13 +2980,13 @@
 					}
 					// Calendar daily item limits
 					this.calendarLimits = {
-						Stała: 2,
 						Dynamiczna: Infinity,
+						Stała: 2,
 					}
 					// Calendar grid height modes (desktop)
 					this.calendarGridModes = {
-						Stała: 'fixed',
 						Dynamiczna: 'dynamic',
+						Stała: 'fixed',
 					}
 					// Time intervals
 					this.time = {
