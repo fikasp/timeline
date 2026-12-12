@@ -756,7 +756,7 @@
 					--calendarArrow: 36px;
 				}
 				.calendar_head {
-					padding: 4px 4px max(8px, env(safe-area-inset-bottom, 0px));
+					padding: 4px 4px max(4px, env(safe-area-inset-bottom, 0px));
 				}
 				.calendar_select {
 					font-size: 14px;
@@ -782,6 +782,13 @@
 					width: 100%;
 					height: auto;
 					aspect-ratio: 4 / 3;
+				}
+				.calendar_arrow {
+					flex: 0 1 auto;
+					max-width: calc((100vw - 20px) / 7);
+					width: 100%;
+					padding-left: 0;
+					padding-right: 0;
 				}
 			}
 		</style>
