@@ -57,7 +57,7 @@
 				font-size: 14px;
 				--accent: #444;
 				--gridSize: 0;
-				--yearHeight: 45px;
+				--yearHeight: 44px;
 				--viewHeight: 0px;
 				--marginTop: 0px;
 				--fontSize: 8px;
@@ -202,6 +202,7 @@
 				background-color: #000;
 				padding: 2px 0px;
 				min-height: var(--yearHeight);
+				justify-content: center;
 			}
 			.gallery_year:first-child {
 				padding-top: 0;
@@ -220,7 +221,7 @@
 				transition: color 0.3s;
 				font-weight: bold;
 				font-size: 20px;
-				padding: 8px 10px;
+				padding: 10px;
 				position: sticky;
 				z-index: 2;
 				top: 0;
@@ -228,10 +229,6 @@
 			.gallery_year-value:hover {
 				color: #ccc;
 			}
-			/* .gallery_year-value--fixed {
-				position: fixed;
-				top: var(--marginTop);
-			} */
 			.gallery_year-content {
 				display: flex;
 				flex-direction: column;
@@ -365,7 +362,7 @@
 			.gallery_more {
 				align-items: center;
 				justify-content: center;
-				min-height: 36px;
+				min-height: 30px;
 				background-color: #222;
 				cursor: pointer;
 				transition: background-color 0.2s;
@@ -386,10 +383,9 @@
 			}
 			.gallery_more-label {
 				padding: 6px 8px;
-				font-weight: bold;
 				font-size: var(--fontSize);
-				color: #ddd;
 				text-align: center;
+				color: #ddd;
 			}
 			.gallery_year-content--hidden .gallery_more-label {
 				font-size: 12px;
@@ -422,7 +418,7 @@
 			/*------------------------*/
 			@media (max-width: 640px) {
 				.gallery_year-timeline {
-					min-width: 54px;
+					min-width: 40px;
 				}
 				.gallery_year-value {
 					font-size: 14px;
@@ -433,10 +429,10 @@
 					grid-row-gap: 3px;
 				}
 				.gallery_year-content--compact {
-					height: 38px;
+					height: 20px;
 				}
 				.gallery_year:has(.gallery_year-content--compact) {
-					min-height: 38px;
+					min-height: 10px;
 				}
 				.gallery_year-content--hidden .gallery_more-label {
 					padding: 4px 2px;
@@ -446,10 +442,15 @@
 					display: none;
 				}
 				.gallery_month-timeline {
-					min-width: 30px;
+					min-width: 28px;
 				}
 				.gallery_month-value {
-					padding: 5px 4px;
+					padding: 7px 5px;
+					font-size: 12px;
+				}
+				
+				.gallery_more {
+					min-height: 20px;
 				}
 			}
 			/*------------------------*/
@@ -1236,7 +1237,7 @@
 					) // Create "Compact" option
 
 					if (this.yearInit === this.filters.compact) {
-						this.root.style.setProperty('--yearHeight', `45px`)
+						this.root.style.setProperty('--yearHeight', `44px`)
 					} else if (this.yearInit === this.filters.vertical) {
 						this.root.style.setProperty('--yearHeight', `auto`)
 					}
@@ -1340,7 +1341,7 @@
 
 					// Set yearHeight property on the root element
 					if (filterYear == this.filters.compact) {
-						this.root.style.setProperty('--yearHeight', `45px`)
+						this.root.style.setProperty('--yearHeight', `44px`)
 					} else if (filterYear == this.filters.vertical) {
 						this.root.style.setProperty('--yearHeight', `auto`)
 					}
@@ -1482,6 +1483,12 @@
 				// @b Render year months
 				//------------------------
 				renderYearMonths = (yearContainer, year, yearMode) => {
+					const isCompactMode =
+						this.isYearsVisible &&
+						this.isMonthsVisible &&
+						this.filterYear !== this.filters.horizontal &&
+						yearMode === 'compact'
+
 					const applyVerticalLimit =
 						this.isYearsVisible &&
 						this.isMonthsVisible &&
@@ -1506,7 +1513,7 @@
 						}
 
 						if (items.length > 0) {
-							const limit = applyVerticalLimit ? currentYearLimit : items.length
+							const limit = isCompactMode ? 1 : applyVerticalLimit ? currentYearLimit : items.length
 							const visibleItems = items.slice(0, limit)
 							const hiddenCount = items.length - visibleItems.length
 
