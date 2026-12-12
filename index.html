@@ -195,6 +195,11 @@
 				transition: all 0.3s ease-out;
 				overflow: auto;
 			}
+			@supports (height: 100dvh) {
+				.gallery {
+					max-height: calc(100dvh - var(--marginTop));
+				}
+			}
 			/* @b Gallery year
 			/*------------------------*/
 			.gallery_year {
@@ -749,6 +754,9 @@
 			@media (max-width: 640px) {
 				.calendar {
 					--calendarArrow: 36px;
+				}
+				.calendar_head {
+					padding: 4px 4px max(8px, env(safe-area-inset-bottom, 0px));
 				}
 				.calendar_select {
 					font-size: 14px;
