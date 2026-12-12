@@ -212,9 +212,8 @@
 			.gallery_year {
 				display: flex;
 				background-color: #000;
-				padding: 2px 0px;
-				min-height: var(--yearHeight);
 				justify-content: center;
+				padding: 2px 0px;
 			}
 			.gallery_year:first-child {
 				padding-top: 0;
@@ -389,7 +388,7 @@
 			.gallery_more {
 				align-items: center;
 				justify-content: center;
-				min-height: 30px;
+				min-height: 25px;
 				background-color: #222;
 				cursor: pointer;
 				transition: background-color 0.2s;
@@ -450,6 +449,9 @@
 			/* @b Mobile
 			/*------------------------*/
 			@media (max-width: 640px) {
+				.gallery_year {
+					min-height: auto;
+				}
 				.gallery_year-timeline {
 					min-width: 40px;
 				}
@@ -762,7 +764,10 @@
 				}
 				/* Photo size = biggest 4:3 photo that fits the day tile (cols x rows); tracks equal the photo, so photos touch */
 				.calendar[data-grid-mode='dynamic'] .calendar_day > .calendar_photos {
-					--pw: min((100cqw - (var(--cols) - 1) * 2px) / var(--cols), (100cqh - (var(--rows) - 1) * 2px) / var(--rows) * 4 / 3);
+					--pw: min(
+						(100cqw - (var(--cols) - 1) * 2px) / var(--cols),
+						(100cqh - (var(--rows) - 1) * 2px) / var(--rows) * 4 / 3
+					);
 					position: absolute;
 					inset: 0;
 					grid-template-columns: repeat(var(--cols), var(--pw));
@@ -2224,7 +2229,10 @@
 						class: 'calendar',
 						dataset: { limit: limitAttr, gridMode: this.calendarGridMode },
 					})
-					root.style.setProperty('--calLimit', Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1')
+					root.style.setProperty(
+						'--calLimit',
+						Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1',
+					)
 					// Navigation bar (100% width): arrows and month / year pickers; wheel and swipe change month
 					const selectMonth = DOM.createElement({
 						type: 'select',
@@ -2326,7 +2334,10 @@
 					const showMonth = (ym) => {
 						this.calYm = ym
 						root.dataset.limit = this.maxCalendarItems === Infinity ? 'Infinity' : String(this.maxCalendarItems)
-						root.style.setProperty('--calLimit', Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1')
+						root.style.setProperty(
+							'--calLimit',
+							Number.isFinite(this.maxCalendarItems) ? String(this.maxCalendarItems) : '1',
+						)
 						month.innerHTML = ''
 
 						const [year, mon] = ym.split('-').map(Number)
@@ -2340,7 +2351,9 @@
 
 						// Weekdays (sticky header)
 						const weekdays = DOM.createElement({ parent: month, class: 'calendar_weekdays' })
-						dayNames.forEach((name) => DOM.createElement({ parent: weekdays, class: 'calendar_weekday', children: name }))
+						dayNames.forEach((name) =>
+							DOM.createElement({ parent: weekdays, class: 'calendar_weekday', children: name }),
+						)
 
 						// Days
 						const grid = DOM.createElement({ parent: month, class: 'calendar_days' })
