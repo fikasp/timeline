@@ -7,14 +7,7 @@
 		<!--#region @r HEAD -->
 		<!--====================-->
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-		<meta name="mobile-web-app-capable" content="yes" />
-		<meta name="apple-mobile-web-app-capable" content="yes" />
-		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-		<link
-			rel="manifest"
-			href="data:application/manifest+json;base64,eyJuYW1lIjoiVGltZWxpbmUiLCJzaG9ydF9uYW1lIjoiVGltZWxpbmUiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6ImZ1bGxzY3JlZW4iLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzAwMDAwMCIsInRoZW1lX2NvbG9yIjoiIzAwMDAwMCJ9"
-		/>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<!-- Favicon -->
 		<link
 			rel="icon"
@@ -679,6 +672,20 @@
 			.calendar_arrow:hover {
 				background: #444;
 			}
+			.calendar_weekdays {
+				position: sticky;
+				top: 0;
+				z-index: 2;
+				display: grid;
+				grid-template-columns: repeat(7, minmax(0, 1fr));
+				gap: 2px;
+				box-sizing: border-box;
+				width: calc(100% - 16px);
+				max-width: var(--calendarMaxWidth);
+				margin: 0 auto;
+				background: #000;
+				transition: max-width 0.3s ease-out;
+			}
 			.calendar_days {
 				display: grid;
 				grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -686,7 +693,7 @@
 				box-sizing: border-box;
 				width: calc(100% - 16px);
 				max-width: var(--calendarMaxWidth);
-				margin: 8px auto 0;
+				margin: 0 auto;
 				transition: max-width 0.3s ease-out;
 			}
 			.calendar_weekday {
@@ -696,6 +703,7 @@
 				height: var(--calendarWeekday);
 				font-size: 12px;
 				color: #888;
+				background: #000;
 			}
 			.calendar_day {
 				container-type: inline-size;
@@ -768,6 +776,7 @@
 				.calendar_select {
 					font-size: 14px;
 				}
+				.calendar_weekdays,
 				.calendar_days,
 				.calendar_loose {
 					width: calc(100% - 8px);
@@ -2077,9 +2086,14 @@
 						selectMonth.value = pad(mon)
 						selectYear.value = String(year)
 
+						// Weekdays (sticky header)
+						const weekdays = DOM.createElement({ parent: month, class: 'calendar_weekdays' })
+						dayNames.forEach((name) =>
+							DOM.createElement({ parent: weekdays, class: 'calendar_weekday', children: name }),
+						)
+
 						// Days
 						const grid = DOM.createElement({ parent: month, class: 'calendar_days' })
-						dayNames.forEach((name) => DOM.createElement({ parent: grid, class: 'calendar_weekday', children: name }))
 						for (let i = 0; i < offset; i++)
 							DOM.createElement({ parent: grid, class: 'calendar_day calendar_day--empty' })
 						for (let day = 1; day <= daysCount; day++) {
