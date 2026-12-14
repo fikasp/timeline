@@ -1938,4 +1938,6 @@ const data = [
 {date: '2026-11-27.1', catg: ['Koncerty'], name: 'Koncert u Pijarów'},
 {date: '2026-11-27.2', catg: ['Domówki'], name: 'Planszówki na Staszica'},
 {date: '2026-11-29.0', catg: ['Ogólne'], name: 'Studia podyplomowe'},
+{date: '2026-12-13.1', catg: ['Miasta'], name: 'Świątniki Górne'},
+{date: '2026-12-13.2', catg: ['Rodzina'], name: 'Ciocia Baczyńska'},
 ]

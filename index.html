@@ -2747,18 +2747,19 @@
 				setPhoto = (id) => {
 					Log.enter(id)
 
+					// Next goes to index - 1, previous goes to index + 1 (data is sorted from the newest)
 					if (id == 0) {
 						// Check if the photo is the first one
-						this.photoPrevious.classList.add('none') // Hide the previous photo button
+						this.photoNext.classList.add('none') // Hide the next photo button
 					} else {
-						this.photoPrevious.classList.remove('none') // Show the previous photo button
+						this.photoNext.classList.remove('none') // Show the next photo button
 					}
 
 					if (id == this.data.length - 1) {
 						// Check if the photo is the last one
-						this.photoNext.classList.add('none') // Hide the next photo button
+						this.photoPrevious.classList.add('none') // Hide the previous photo button
 					} else {
-						this.photoNext.classList.remove('none') // Show the next photo button
+						this.photoPrevious.classList.remove('none') // Show the previous photo button
 					}
 
 					const item = this.data[id]
