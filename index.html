@@ -1884,8 +1884,8 @@
 					this.photo.addEventListener('touchstart', (e) => this.touchstart(e))
 					this.photo.addEventListener('touchmove', (e) => this.touchmove(e))
 					this.photo.addEventListener('touchend', (e) => this.touchend(e))
-					this.photoPrevious.addEventListener('click', (e) => this.setNextPhoto(e))
-					this.photoNext.addEventListener('click', (e) => this.setPreviousPhoto(e))
+					this.photoPrevious.addEventListener('click', (e) => this.setPreviousPhoto(e))
+					this.photoNext.addEventListener('click', (e) => this.setNextPhoto(e))
 					this.photoPlay.addEventListener('click', (e) => this.startPresentation(e))
 					this.photoPause.addEventListener('click', (e) => this.pausePresentation(e))
 					this.gallery.addEventListener('scroll', (e) => this.updateVisibility())
@@ -2893,7 +2893,7 @@
 					if (this.presentation === 'forward') {
 						this.presentationTimeout = setTimeout(() => {
 							if (this.index > 0) {
-								this.setNextPhoto() // Set the previous photo
+								this.setNextPhoto() // Set the next photo
 							} else {
 								this.hidePhoto() // Hide the photo if there are no more previous photos
 							}
@@ -3041,12 +3041,12 @@
 					// Calendar daily item limits
 					this.calendarLimits = {
 						Dynamiczna: Infinity,
-						Stała: 2,
+						Statyczna: 2,
 					}
 					// Calendar grid height modes (desktop)
 					this.calendarGridModes = {
 						Dynamiczna: 'dynamic',
-						Stała: 'fixed',
+						Statyczna: 'fixed',
 					}
 					// Time intervals
 					this.time = {
@@ -3255,10 +3255,10 @@
 						this.gallery.showForward(e) // Show the presentation forward
 					}
 					if (e.key === 'ArrowLeft' && (this.state.isPhotoOpen || this.state.filterYear !== this.filters.calendar)) {
-						this.gallery.setNextPhoto(e) // Show the previous photo
+						this.gallery.setPreviousPhoto(e) // Show the previous photo
 					}
 					if (e.key === 'ArrowRight' && (this.state.isPhotoOpen || this.state.filterYear !== this.filters.calendar)) {
-						this.gallery.setPreviousPhoto(e) // Show the next photo
+						this.gallery.setNextPhoto(e) // Show the next photo
 					}
 					if (e.key === 'Enter') {
 						this.gallery.showPhoto() // Show the current photo
@@ -3284,9 +3284,9 @@
 					if (this.state.isPhotoOpen) {
 						// Check if photo is open
 						if (e.deltaY > 0) {
-							this.gallery.setPreviousPhoto(e) // Show the next photo if scroll down
+							this.gallery.setNextPhoto(e) // Show the next photo if scroll down
 						} else {
-							this.gallery.setNextPhoto(e) // Show the previous photo if scroll up
+							this.gallery.setPreviousPhoto(e) // Show the previous photo if scroll up
 						}
 					}
 					// Log.exit()
